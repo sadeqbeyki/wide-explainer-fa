@@ -53,10 +53,14 @@ def inline_fallback(P, S):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('project'); ap.add_argument('--audio')
+    ap = argparse.ArgumentParser(); ap.add_argument('project'); ap.add_argument('--audio'); ap.add_argument('--skip-sources', action='store_true', help='process the recording even though the source check fails (not recommended)')
     ap.add_argument('--engine', default='auto', choices=['auto', 'sherpa', 'faster'], help='non-English only: sherpa = multilingual Whisper from GitHub (tested), faster = faster-whisper small (not tested for Persian)')
     a = ap.parse_args()
-    P = Path(a.project); S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
+    P = Path(a.project)
+    if a.audio and not getattr(a, 'skip_sources', False):   # THE GATE: no recording is processed while a figure is unverified or its source is not named aloud
+        r = subprocess.run([_s.executable, str(Path(__file__).with_name('sources.py')), 'check', str(P)])
+        if r.returncode: _s.exit('Stopped: fix the source problems above (or pass --skip-sources knowingly), then run again.')
+    S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
     lang = S.get('lang', 'en')
     if lang != 'en':          # Persian etc.: segment-based alignment with multilingual Whisper (see fa_align.py)
         import sys; sys.path.insert(0, str(Path(__file__).parent)); import fa_align

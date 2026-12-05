@@ -1,36 +1,7 @@
-
-# Python
 __pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# Virtual environments
-.venv/
-venv/
-env/
-
-# Environment variables and secrets
-.env
-.env.*
-!.env.example
-
-# IDE and editors
-.vscode/
-.idea/
-
-# OS files
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# Logs and temporary files
-*.log
-tmp/
-temp/
-
-# Generated media and cache
-cache/
+*.pyc
+styles/toolemi-wide/example/renders/
+styles/toolemi-wide/example/review/
+styles/toolemi-wide/example/data/mix.wav
+styles/toolemi-wide/example/data/narration.wav
+styles/toolemi-wide/example/data/cues.json

@@ -46,7 +46,7 @@ function newVideo(args) {
 function selftest() {
   const T = path.join(os.tmpdir(), 'toolemi-selftest'); fs.rmSync(T, { recursive: true, force: true }); const P = path.join(T, 'v'); fs.mkdirSync(T, { recursive: true });
   const steps = [['new', () => run(process.execPath, [fileURLToPath(import.meta.url), 'new', 'v', '--dir', T])], ['estimate', () => run(venvPy() || findPython()[0], [path.join(SKILL, 'scripts/estimate.py'), P])], ['check', () => { const r = run(process.execPath, [path.join(P, 'tools/capture.mjs'), 'check'], { cwd: P }); return { status: /CHECK OK/.test(r.stdout) ? 0 : 1, stderr: r.stdout.slice(-400) }; }],
-    ['cues', () => run(process.execPath, [path.join(P, 'tools/capture.mjs'), 'cues'], { cwd: P })], ['mix', () => run(venvPy() || findPython()[0], [path.join(P, 'tools/mix.py'), P])], ['subtitles', () => run(venvPy() || findPython()[0], [path.join(SKILL, 'scripts/srt.py'), P])],
+    ['cues', () => run(process.execPath, [path.join(P, 'tools/capture.mjs'), 'cues'], { cwd: P })], ['mix', () => run(venvPy() || findPython()[0], [path.join(P, 'tools/mix.py'), P])], ['sources', () => run(venvPy() || findPython()[0], [path.join(SKILL, 'scripts/sources.py'), 'check', P])], ['subtitles', () => run(venvPy() || findPython()[0], [path.join(SKILL, 'scripts/srt.py'), P])],
     ['draft clip', () => run(process.execPath, [path.join(P, 'tools/capture.mjs'), 'video', 'renders/t.mp4', '2', '4', '--draft'], { cwd: P })]];
   for (const [n, f] of steps) { const r = f(); if (r.status !== 0) { say(n, 'FAILED ' + (r.stderr || '').slice(0, 300)); console.log('SELFTEST FAILED'); process.exit(1); } say(n, 'ok'); }
   console.log('SELFTEST PASSED'); 

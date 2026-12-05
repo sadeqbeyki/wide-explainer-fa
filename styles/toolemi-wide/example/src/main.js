@@ -6,6 +6,7 @@ import { buildCaptions, drawCaption, captionList } from './core/captions.js';
 import { buildShots } from './shots.js';
 import { draw as drawFrame } from './core/render.js';
 import { loadAssets } from './core/assets.js';
+import { loadSources } from './core/sources.js';
 
 const cv = document.getElementById('cv'); cv.width = Math.round(W * RES); cv.height = Math.round(H * RES);
 setCtx(cv.getContext('2d', { willReadFrequently: true, alpha: false }));
@@ -14,7 +15,7 @@ const OP = (window.OP = { ready: false });
 (async () => {
   try {
     for (const f of ['700 100px Shabnam', '400 100px Shabnam', '400 100px Lalezar', '300 100px SGKara', '700 100px Vazirmatn']) await document.fonts.load(f, 'تولمی Ab');
-    await loadAssets();
+    await loadAssets(); await loadSources();
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
     await loadTiming();
     buildCaptions(script);

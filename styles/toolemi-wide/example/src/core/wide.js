@@ -2,6 +2,7 @@
 // numbered steps with brackets, ring icons, device / page frames, two-tone titles, the end screen.
 // All are pure functions of time like the rest of the kit. Right-to-left: the first item of a row is on the RIGHT.
 import { ctx, W, H, Z, clamp, lerp, seg, eo, eio, eob, TAU, isRTL } from './lib.js';
+import { source } from './sources.js';
 import { T, glow, wash, halo, text, tag, pop, fade, font, lc, isLight } from './world.js';
 
 const P = (f) => () => { ctx.beginPath(); f(); };
@@ -34,6 +35,9 @@ export function chapterCard(lt, num, title, sub, o = {}) {
 
 /** the chapter marker for the brand mark: "۲ / ۵ · عنوان" */
 export const chapterMarker = (n, total, title) => `فصل ${n} از ${total} · ${title}`;
+
+/** the same card, filled from sources.json (show/say + what_fa + year): use this one, so the card always matches the verified source */
+export function sourceCardOf(lt, t0, id, o = {}) { const s = source(id); sourceCard(lt, t0, s.show || s.say, s.what_fa, s.year, o); }
 
 /** a source lower-third: appears while the narrator NAMES a source. kind line + name + year. Sits above the caption zone, right side */
 export function sourceCard(lt, t0, who, what, year, o = {}) {

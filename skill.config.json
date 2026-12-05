@@ -1,1 +1,1 @@
-{ "name": "wide-explainer-fa", "version": "0.1.1", "style": "toolemi-wide", "format": { "width": 1920, "height": 1080, "fps": 24 }, "channel": "channel/channel.json" }
+{ "name": "wide-explainer-fa", "version": "0.2.0", "style": "toolemi-wide", "format": { "width": 1920, "height": 1080, "fps": 24 }, "channel": "channel/channel.json" }

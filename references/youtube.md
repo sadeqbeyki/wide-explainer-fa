@@ -13,7 +13,7 @@ Rhythm: a new picture every 3-9 s; change the *kind* of picture (figure → char
 ≥ 3 chapters, first at `0:00`, each ≥ 10 s; titles in the description as `0:00 عنوان`. `node tools/capture.mjs chapters` prints them from `script.json`.
 
 ## Sources (the channel's rule)
-Name every statistic's source **aloud**, in the sentence, before the number: who (name), what it is (a survey, a meta-analysis...), when, compared to what; and show a sourceCard while it is named. Put the links in the description. Verify the figure in the original source before it enters the script (the verification step comes before writing, never after recording).
+Name every statistic's source **aloud**, in the sentence, before the number: who (name), what it is (a survey, a meta-analysis...), when, compared to what; and show a sourceCard while it is named. Put the links in the description. The verification step comes before writing and is enforced by `scripts/sources.py` (see SKILL.md step 1 and 3).
 
 ## Subtitles
 `node scripts/wide.mjs py scripts/srt.py <project>` → `renders/subs/fa.srt` (+ `.vtt`). Upload in Studio → Subtitles → Persian. On-screen phrases are design; the subtitle file is the accessible full text.

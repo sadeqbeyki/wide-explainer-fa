@@ -5,7 +5,7 @@ import { ctx, W, H, Z, clamp, lerp, seg, eo, eio, eob, TAU } from './core/lib.js
 import { L, Le, Wd, T as TM } from './core/timing.js';
 import { makeVariety, backdrop, doodle, sticky, ic, kinetic, lineChart, donut, shareBar, network, roll, layout } from './core/variety.js';
 import { T, TINTS, art, dots, bar, text, num, tag, card, thread, fig, claim, stamp, glow, pop, fade, halo, cloud, horizon } from './core/world.js';
-import { chapterCard, twoTone, steps, ringIcon, frame, pageLines, sourceCard, endScreen, chapterMarker } from './core/wide.js';
+import { chapterCard, twoTone, steps, ringIcon, frame, pageLines, sourceCardOf, endScreen, chapterMarker } from './core/wide.js';
 
 const draw_ = (lt, t0, d = 0.9) => clamp((lt - t0) / d);
 const cnt = (lt, t0, d) => eo(clamp((lt - t0) / d));
@@ -44,7 +44,7 @@ export function buildShots(script = {}) {
   { const st = cut(3), pc = Wd('شصت', 3) - st; const o = { id: 'S04', at: st, tint: TINTS.teal, chapter: chap(1), note: 'a donut counts up to 60 % while the narrator says it; people dots on the left' };
     add({ ...o, draw(lt, d, t) { bd(t, o); const k = cnt(lt, pc, 1.7);
       ctx.save(); ctx.globalAlpha = fade(lt, 0.1, 0.5); dots(560, 470, 700, 420, k * 0.6); ctx.restore();
-      donut(1360, 440, 190, 0.6, draw_(lt, pc - 0.2, 1.7), T.amber, 'موافق'); twoTone('یک گروه خیالی', 'شصت درصد', 1760, 170, 80, lt - 0.1, { ruleW: 300 }); } });
+      donut(1360, 440, 190, 0.6, draw_(lt, pc - 0.2, 1.7), T.amber, 'موافق'); twoTone('یک گروه خیالی', 'شصت درصد', 1760, 170, 80, lt - 0.1, { ruleW: 300 }); sourceCardOf(lt, Wd('مؤسسه‌ی', 3) - st, 'demo1', { y: 770 }); } });
     cue(st, 'whoosh', { gain: 0.3 }); for (let i = 0; i < 6; i++) cue(st + pc + i * 0.28, 'tock', { gain: 0.22 }); }
 
   { const st = cutW('یعنی', 3), tn = Wd('ده', 3) - st, six = Wd('شش', 3) - st; const o = { id: 'S05', at: st, tint: TINTS.teal, chapter: chap(1), note: 'ten people in a row, six light up' };
@@ -54,11 +54,11 @@ export function buildShots(script = {}) {
       tag('از هر ده نفر', 1500, 700, 54, 'dark', pop(lt, tn, 0.3)); tag('شش نفر', 560, 700, 54, 'amber', pop(lt, six, 0.3)); } });
     cue(st, 'whoosh', { gain: 0.3 }); cue(st + six, 'thud', { gain: 0.45 }); }
 
-  { const st = cut(4), who = Wd('مؤسسه‌ی', 4) - st; const o = { id: 'S06', at: st, light: true, chapter: chap(1), note: 'PAPER world: a study page in a frame, the number highlighted, SOURCE lower-third names who published it' };
+  { const st = cut(4), who = 0.3; const o = { id: 'S06', at: st, light: true, chapter: chap(1), note: 'PAPER world: a study page in a frame, the number highlighted, SOURCE lower-third names who published it' };
     add({ ...o, draw(lt, d, t) { bd(t, o); horizon(760, t, { n: 4 });
-      const r = frame('paper', 1280, 430, 640, 520, draw_(lt, 0.05, 0.8)); if (r) { pageLines(r[0] + 20, r[1] + 30, r[2] - 40, 9, draw_(lt, 0.5, 1.2), [2, 3]); text('۶۰٪', r[0] + r[2] - 60, r[1] + r[3] - 70, 150, { f: 'num', col: T.amberDeep, align: 'right', sc: pop(lt, Wd('عدد', 4) - st, 0.4) }); }
+      const r = frame('paper', 1280, 430, 640, 520, draw_(lt, 0.05, 0.8)); if (r) { pageLines(r[0] + 20, r[1] + 30, r[2] - 40, 9, draw_(lt, 0.5, 1.2), [2, 3]); text('۶۰٪', r[0] + r[2] - 60, r[1] + r[3] - 70, 150, { f: 'num', col: T.amberDeep, align: 'right', sc: pop(lt, Wd('نتیجه', 4) - st, 0.4) }); }
       twoTone('این عدد را', 'منتشر کرد', 640, 330, 90, lt - 0.1, { align: 'center', ruleW: 300, boldCol: '#141A33', topCol: '#5B6B78' });
-      sourceCard(lt, who, 'مؤسسه‌ی الف', 'نظرسنجی نمونه', '20XX', { x: 360, y: 640 }); } });
+      sourceCardOf(lt, who, 'demo1', { x: 360, y: 640 }); } });
     cue(st, 'slide', { gain: 0.3 }); cue(st + who, 'pop', { gain: 0.45 }); }
 
   { const st = cutW('نظرسنجی', 4), nz = Wd('نظرسنجی', 4) - st, cn = Wd('چند', 4) - st, jv = Wd('جواب‌ها', 4) - st; const o = { id: 'S07', at: st, chapter: chap(1), note: 'ring icons: ask → people → answers, with flowing arrows' };

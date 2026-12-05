@@ -3,7 +3,7 @@
 Measured on a 1-core, no-GPU sandbox (software canvas): **full quality ≈ 2.5 frames/s, draft (half size) ≈ 6 frames/s.** A 10-minute video is 14,400 frames: ≈ 95 min full on one such core. On a normal laptop with 4+ cores `render_parts` is 3-4× faster.
 
 ## For the channel owner's PC (Windows 11, i5-4590 = 4 cores, 16 GB, Intel HD 4600)
-Chrome draws on the CPU here, so the 4 cores matter and the GPU does not. Use 3 parallel jobs (`--jobs 3`, leave one core for Windows). Expected (an estimate from the 1-core test, not a measurement of this PC): ~7 fps in total → 10 minutes of film ≈ 35-45 minutes, 15 minutes ≈ 1 hour. That is fine as a one-off run while you do something else, so cloud rendering is **optional**. First run: measure it (`node tools/capture.mjs bench`; a 10-second draft) and record the real numbers in known-issues.md.
+Chrome draws on the CPU here, so the 4 cores matter and the GPU does not. Use 3 parallel jobs (`--jobs 3`, leave one core for Windows). Measured on this PC: drawing takes 32-56 ms per frame (`capture.mjs bench`), about 5x faster than the 1-core test machine, so a 10-minute film should take roughly 15-25 minutes and cloud rendering is **optional**. After the first real render, write the real time in known-issues.md.
 
 ## Order of work (cheap → expensive)
 1. **Estimated timing + `capture.mjs sheet`** (seconds): check every shot before any recording.
