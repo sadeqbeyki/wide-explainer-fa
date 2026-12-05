@@ -1,0 +1,13 @@
+# Toolemi — script rules (read before writing any line)
+
+These come from the channel owner's own edits and reviews. They are *context-dependent*: apply each where it fits the sentence, not as a blanket find-and-replace.
+
+1. **Natural Persian, not translated English.** Write how a clear speaker talks. If a sentence reads like English with Persian words, rewrite it from the meaning. The owner edits scripts by hand to show what they mean: when they change a line, learn the *kind* of change (and where it fits), and say what you learned in one line.
+2. **Introduce before referring.** Before a table, a study, a number or a name is used, the narration says what it is, who made it, when, and compared to what. Example order: what a *meta-analysis* is → who ran this one and when → what they compared → only then the figure.
+3. **Name the source aloud, in the sentence.** Every statistic carries its source in the spoken line (not only on screen). A sourceCard appears while it is named. A script where the source is missing or unclear is rejected.
+4. **Verify before writing.** Every figure/claim comes from a source that was opened and checked (original paper, official page), recorded with its link and the exact figure in `sources.json` / the description. If it cannot be verified, it does not go in. (A checking tool is planned; until then Claude does this step by hand and shows the person what it checked.)
+5. **Spoken-friendly numbers and short breaths.** One idea per sentence; a number the listener can hold; read each line aloud in your head.
+6. **Recap at the end of each chapter** in one sentence; open the next question.
+
+# Delivery checklist (end of the video, never before)
+final.mp4 · thumbnail (+2 variants) · 3 titles · description (hook, chapters, sources with links, 3-5 hashtags) · `fa.srt` · pinned-comment idea.

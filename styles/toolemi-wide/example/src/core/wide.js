@@ -1,0 +1,93 @@
+// wide.js - components made for long YouTube videos (16:9): chapter cards, the channel mark and chapter marker, source lower-third,
+// numbered steps with brackets, ring icons, device / page frames, two-tone titles, the end screen.
+// All are pure functions of time like the rest of the kit. Right-to-left: the first item of a row is on the RIGHT.
+import { ctx, W, H, Z, clamp, lerp, seg, eo, eio, eob, TAU, isRTL } from './lib.js';
+import { T, glow, wash, halo, text, tag, pop, fade, font, lc, isLight } from './world.js';
+
+const P = (f) => () => { ctx.beginPath(); f(); };
+
+/** the channel mark, top left, small and quiet: brand name + (optionally) the chapter marker under it */
+export function brandMark(name = 'تولمی', chapter = null, a = 0.7) {
+  ctx.save(); ctx.globalAlpha = a; const [x, y] = Z.mark;
+  glow(P(() => { ctx.arc(x + 18, y, 18, 0, TAU); ctx.moveTo(x + 31, y + 13); ctx.lineTo(x + 44, y + 26); }), T.amber, 3, 1, 200);
+  text(name, x + 66, y + 2, 34, { f: 'cap', col: T.fog, align: 'left' });
+  if (chapter) text(chapter, x, y + 56, 26, { f: 'note', col: T.mist, align: 'left' });
+  ctx.restore();
+}
+
+/** two-tone title (a light first line, a bold second line): `text('...')`, `t0` = start. size = the bold line's size. Anchored at (x, y), aligned right by default (Persian) */
+export function twoTone(top, bold, x, y, size, lt, o = {}) {
+  const k1 = fade(lt, 0, 0.4), k2 = fade(lt, 0.18, 0.4), al = o.align || 'right', hi = o.hi || T.amber;
+  ctx.save(); ctx.globalAlpha = k1; text(top, x, y - size * 0.95 + (1 - k1) * 14, size * 0.62, { f: 'body', col: o.topCol || T.mist, align: al }); ctx.restore();
+  ctx.save(); ctx.globalAlpha = k2; text(bold, x, y + (1 - k2) * 18, size, { f: 'cap', col: o.boldCol || T.fog, align: al }); ctx.restore();
+  if (o.rule !== false) { const k3 = eio(seg(lt, 0.35, 1.0)), w = (o.ruleW || 320) * k3, x0 = al === 'right' ? x : al === 'left' ? x : x - w / 2; glow(P(() => { ctx.moveTo(al === 'right' ? x - w : x0, y + size * 0.78); ctx.lineTo(al === 'right' ? x : x0 + w, y + size * 0.78); }), hi, 3.5, 1, 800); }
+}
+
+/** a chapter card (shown as its own shot, 2-3 s): big Lalezar number, two-tone title, a horizon line. num e.g. '۲', title, sub (the chapter's question) */
+export function chapterCard(lt, num, title, sub, o = {}) {
+  const x = Z.cx + 520, y = Z.cy;
+  halo(x - 40, y - 40, 520, o.tint ? T.aqua : T.amber, 0.16);
+  ctx.save(); ctx.globalAlpha = fade(lt, 0.05, 0.5); text(String(num), Z.cx - 380, y - 10, 520, { f: 'num', col: T.amber, glow: true }); ctx.restore();
+  glow(P(() => { ctx.moveTo(Z.cx - 40, Z.cy - 190); ctx.lineTo(Z.cx - 40, Z.cy + 190); }), T.mist, 2.5, eio(seg(lt, 0.1, 0.8)), 500, 0.6);
+  twoTone(sub || '', title, Z.cx + 760, y + 10, 104, lt - 0.1, { ruleW: 420 });
+}
+
+/** the chapter marker for the brand mark: "۲ / ۵ · عنوان" */
+export const chapterMarker = (n, total, title) => `فصل ${n} از ${total} · ${title}`;
+
+/** a source lower-third: appears while the narrator NAMES a source. kind line + name + year. Sits above the caption zone, right side */
+export function sourceCard(lt, t0, who, what, year, o = {}) {
+  const k = pop(lt, t0, 0.35); if (k <= 0) return; const w = o.w || 640, h = 124, x = o.x ?? (W - Z.margin - w / 2), y = o.y ?? 760;
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.fillStyle = isLight() ? 'rgba(20,26,51,.92)' : 'rgba(8,12,26,.82)'; ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 18); ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.fillStyle = T.amber; ctx.fillRect(w / 2 - 8, -h / 2 + 14, 4, h - 28);
+  text(who, w / 2 - 34, -22, 40, { f: isRTL(who) ? 'cap' : 'lat', col: '#E8EEF0', raw: true, align: 'right' }); text(what + (year ? ' · ' + year : ''), w / 2 - 34, 28, 30, { f: isRTL(what) ? 'body' : 'lat', col: '#A9BCC6', raw: true, align: 'right' });
+  ctx.restore();
+}
+
+/** numbered steps on a line with brackets under spans: nodes [{ n, label, hot }], spans [{ from, to, label }] (indices). RTL: node 0 on the right */
+export function steps(x, y, w, nodes, p = 1, spans = []) {
+  const n = nodes.length, px = (i) => x + w / 2 - (i / Math.max(1, n - 1)) * w;
+  glow(P(() => { ctx.moveTo(x + w / 2 + 40, y); ctx.lineTo(x - w / 2 - 40, y); }), T.mist, 3, clamp(p * 1.6), w * 1.2, 0.8);
+  nodes.forEach((nd, i) => { const k = pop(p, 0.15 + i * 0.14, 0.35); if (k <= 0) return; const cx = px(i); ctx.save(); ctx.translate(cx, y); ctx.scale(k, k);
+    ctx.fillStyle = nd.hot ? T.amber : 'rgba(8,12,26,.92)'; ctx.beginPath(); ctx.arc(0, 0, 40, 0, TAU); ctx.fill(); ctx.restore();
+    glow(P(() => ctx.arc(cx, y, 40 * k, 0, TAU)), nd.hot ? T.amber : T.fog, 3.5, 1, 1);
+    text(String(nd.n), cx, y + 2, 38, { f: 'num', col: nd.hot ? T.ink : T.fog, sc: k }); if (nd.label) text(nd.label, cx, y + 84, 32, { f: 'body', col: T.mist, sc: k }); });
+  spans.forEach((s, i) => { const k = fade(p, 0.5 + i * 0.15, 0.4); if (k <= 0) return; const a = px(s.from), b = px(s.to), yy = y + 140; ctx.save(); ctx.globalAlpha = k;
+    glow(P(() => { ctx.moveTo(a, yy - 20); ctx.quadraticCurveTo(a, yy, a - 24 * Math.sign(a - b), yy); ctx.lineTo(b + 24 * Math.sign(a - b), yy); ctx.quadraticCurveTo(b, yy, b, yy - 20); }), T.amberD, 3, 1, 900);
+    text(s.label, (a + b) / 2, yy + 56, 44, { f: 'cap', col: s.hot ? T.amber : T.fog, glow: !!s.hot }); ctx.restore(); });
+}
+
+/** an icon inside a ring (explainer-style). draw(x, y, s, p) draws the icon; label under it */
+export function ringIcon(draw, x, y, r, p = 1, label = '', c = T.amber) {
+  const k = pop(p, 0, 0.4); if (k <= 0) return;
+  halo(x, y, r * 1.8, c, 0.18 * k);
+  glow(P(() => ctx.arc(x, y, r * k, 0, TAU)), c, 3.5, 1, 1); wash(P(() => ctx.arc(x, y, r * k, 0, TAU)), T.aqua, T.amber, x - r, y - r, r * 2, r * 2, 0.18);
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 0.98, 0, TAU); ctx.clip(); draw(x, y, (r / 150) * 0.66 * k, clamp(p * 1.6)); ctx.restore();
+  if (label) text(label, x, y + r + 54, 38, { f: 'cap', col: T.fog, sc: k });
+}
+
+/** a device / page frame to show a SOURCE or a screen: kind 'phone' | 'tablet' | 'paper'. Returns the inner rectangle [x, y, w, h] to draw into */
+export function frame(kind, x, y, w, h, p = 1) {
+  const r = kind === 'paper' ? 14 : 34, c = kind === 'paper' ? T.paper : T.fog;
+  const path = () => { ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, r); };
+  const k = clamp(p * 1.2); if (k <= 0) return null;
+  ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = kind === 'paper' ? 'rgba(233,223,200,.96)' : 'rgba(8,12,26,.82)'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; path(); ctx.fill(); ctx.restore();
+  glow(path, kind === 'paper' ? T.amberD : c, 3.5, p, (w + h) * 2.2);
+  if (kind === 'phone') { glow(P(() => { ctx.moveTo(x - 24, y - h / 2 + 24); ctx.lineTo(x + 24, y - h / 2 + 24); ctx.moveTo(x - 20, y + h / 2 - 22); ctx.lineTo(x + 20, y + h / 2 - 22); }), T.mist, 3, p, 100); }
+  return [x - w / 2 + 28, y - h / 2 + 50, w - 56, h - 100];
+}
+/** fake text lines for a page / screen (a study page): n lines, some highlighted (hot = indices) */
+export function pageLines(x, y, w, n, p = 1, hot = [], seedN = 3) {
+  for (let i = 0; i < n; i++) { const k = fade(p, i * 0.07, 0.3), ww = w * (0.55 + 0.45 * Math.abs(Math.sin(i * 3.1 + seedN))); if (k <= 0) continue; const yy = y + i * 34;
+    if (hot.includes(i)) { ctx.save(); ctx.globalAlpha = 0.5 * k; ctx.fillStyle = T.amber; ctx.fillRect(x + w - ww, yy - 11, ww, 22); ctx.restore(); }
+    glow(P(() => { ctx.moveTo(x + w, yy); ctx.lineTo(x + w - ww * k, yy); }), isLight() || true ? '#5A5040' : T.mist, 3, 1, 1, 0.9); }
+}
+
+/** the end screen: two soft tiles for YouTube end-screen elements (a next video + a playlist/subscribe), left empty on purpose.
+ *  lt = seconds since the end screen began. YouTube places its own elements in Studio; keep these zones free. */
+export function endScreen(lt, o = {}) {
+  const k = fade(lt, 0, 0.6), tiles = [[Z.cx + 520, 470], [Z.cx - 520, 470]], tw = 760, th = 428;
+  tiles.forEach(([x, y], i) => { ctx.save(); ctx.globalAlpha = 0.85 * k; ctx.setLineDash([16, 14]); ctx.strokeStyle = lc(T.mist); ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - th / 2, tw, th, 28); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = 'rgba(232,238,240,.04)'; ctx.fill(); ctx.restore(); });
+  ctx.save(); ctx.globalAlpha = k; text(o.title || 'ویدیوی بعدی', Z.cx + 520, 190, 44, { f: 'cap', col: T.fog }); text(o.title2 || 'ادامه‌ی ماجرا', Z.cx - 520, 190, 44, { f: 'cap', col: T.fog }); ctx.restore();
+  halo(Z.cx, 800, 300, T.amber, 0.18 * k); ctx.save(); ctx.globalAlpha = k; text(o.brand || 'تولمی', Z.cx, 770, 120, { f: 'num', col: T.amber, glow: true }); text(o.cta || 'همراه شو', Z.cx, 850, 40, { f: 'cap', col: T.mist }); ctx.restore();
+}

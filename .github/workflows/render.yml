@@ -1,0 +1,50 @@
+# Free cloud rendering of a Toolemi Wide video (no cost on a public repo; ~2000 free minutes a month on a private one).
+# The cloud only needs the project folder WITHOUT your voice: video parts are rendered from script.json + data/lines.json + data/words.json.
+# You add the sound on your own computer afterwards (one fast ffmpeg command, see references/render-free.md).
+#   1. put your project folder (with data/lines.json and data/words.json, WITHOUT narration.wav / mix.wav) in a GitHub repo at  video/
+#   2. Actions → "render video" → Run workflow (parts = how many parallel jobs, e.g. 8)
+#   3. download the artifact "video-only", then:  ffmpeg -i video.mp4 -i data/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest final.mp4
+name: render video
+on:
+  workflow_dispatch:
+    inputs:
+      parts: { description: 'parallel jobs (1-20)', default: '8' }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: '${{ steps.m.outputs.matrix }}' }
+    steps:
+      - id: m
+        run: echo "matrix=$(python3 -c "import json;n=int('${{ inputs.parts }}');print(json.dumps(list(range(n))))")" >> $GITHUB_OUTPUT
+  part:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { i: '${{ fromJson(needs.plan.outputs.matrix) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: render this job's share of the film (video only)
+        working-directory: video
+        run: |
+          DUR=$(python3 -c "import json;print(json.load(open('data/lines.json'))['duration'])")
+          read A B <<< $(python3 -c "d=$DUR;n=${{ inputs.parts }};i=${{ matrix.i }};F=24;tot=int(d*F);s=round((tot*i//n)/F,4);e=d if i==n-1 else round((tot*(i+1)//n)/F,4);print(s,e)")
+          mkdir -p renders
+          node tools/capture.mjs video renders/part_$(printf %02d ${{ matrix.i }}).mp4 $A $B
+        env: { CHROME: /usr/bin/google-chrome }
+      - uses: actions/upload-artifact@v4
+        with: { name: 'part-${{ matrix.i }}', path: 'video/renders/part_*.mp4' }
+  join:
+    needs: part
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'part-*', merge-multiple: true, path: parts }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          cd parts && for f in part_*.mp4; do ffmpeg -v error -y -i $f -an -c:v copy v_$f; done
+          ls v_part_*.mp4 | sort | sed "s/^/file '/;s/$/'/" > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy video.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: video-only, path: parts/video.mp4 }
