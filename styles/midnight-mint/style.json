@@ -1,0 +1,33 @@
+{
+  "id": "midnight-mint",
+  "name": "Midnight Mint",
+  "name_fa": "نعنای نیمه‌شب",
+  "tagline_fa": "شبِ آبی‌سبز و یک تأکید نعنایی",
+  "description": "Deep teal-black night, a single mint accent and cool colour washes. Clean and clinical rather than moody: it suits science, technology, health and data explainers.",
+  "best_for": [
+    "science",
+    "technology",
+    "health",
+    "data stories"
+  ],
+  "accent": "#3FE0B0",
+  "night": "#06141A",
+  "mark": "dot",
+  "fonts": [
+    "SGKara",
+    "Shabnam",
+    "Vazirmatn"
+  ],
+  "preview": "palette.png",
+  "rendered_preview": false,
+  "contrast": {
+    "method": "WCAG 2.x ratio, computed from theme.js colours",
+    "accent_on_night": 11.1,
+    "text_on_night": 16.6,
+    "all_pairs_pass": true
+  },
+  "license": "MIT (code); fonts SIL OFL 1.1",
+  "author": "<YOUR NAME>",
+  "version": "1.0.0",
+  "engine": ">=0.3.0"
+}

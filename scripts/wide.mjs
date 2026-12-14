@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Cross-platform command line for the skill (Windows PowerShell / macOS / Linux).
 //   node wide.mjs setup                      one-time setup: checks Node 22+, ffmpeg, a browser; builds the Python env; downloads the Persian timing model
-//   node wide.mjs new <name> [--dir D]       start a video from the Toolemi Wide example (D defaults to ~/toolemi-videos)
-//   node wide.mjs promote <project> <element> "<what it is for>"   save a reusable element made in a video into the style library
+//   node wide.mjs styles [--json|--check]    list the installed styles with previews (--check validates every theme: tokens + contrast)
+//   node wide.mjs new <n> --style <id> [--dir D]   start a video in the chosen style (D defaults to ~/wide-explainer-videos); with several styles --style is required
+//   node wide.mjs preview <id>               render a style's real style sheet (needs Chrome)
+//   node wide.mjs promote <project> <element> "<what it is for>"   save a reusable element made in a video into the shared library
 //   node wide.mjs py <script.py> [args...]   run Python from the private env
-//   node wide.mjs selftest                   prove the pipeline on this computer (estimated timing, no voice needed)
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+//   node wide.mjs selftest [--style <id>]    prove the pipeline on this computer (estimated timing, no voice needed)
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const SKILL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FH = process.env.TOOLEMI_HOME || path.join(os.homedir(), '.toolemi'), VENV = path.join(FH, 'venv');
+const FH = process.env.WIDE_EXPLAINER_HOME || process.env.TOOLEMI_HOME || (fs.existsSync(path.join(os.homedir(), '.toolemi')) ? path.join(os.homedir(), '.toolemi') : path.join(os.homedir(), '.wide-explainer')), VENV = path.join(FH, 'venv');
 
 const UTF = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' };   // Windows Python defaults to a legacy code page: force UTF-8 for Persian text
 const run = (cmd, args, o = {}) => spawnSync(cmd, args, { encoding: 'utf8', shell: false, env: UTF, ...o });
@@ -26,7 +28,7 @@ function setup() {
   if (!venvPy()) { const py = findPython(), uv = has('uv'); if (!py && !uv) { say('python-env', 'MISSING: install Python 3.10+ (python.org) or uv'); ok = false; } else { console.log(`building the Python env in ${VENV} (a few minutes)...`); const r = uv ? run('uv', ['venv', VENV]) : run(py[0], [...py.slice(1), '-m', 'venv', VENV]); if (r.status !== 0) { say('python-env', 'could not create the environment'); ok = false; } } }
   const PY = venvPy();
   if (PY) {
-    const pkgs = ['numpy', 'scipy', 'sherpa-onnx'], mods = 'import numpy, scipy, sherpa_onnx';
+    const pkgs = ['numpy', 'scipy', 'sherpa-onnx', 'pypdf'], mods = 'import numpy, scipy, sherpa_onnx, pypdf';
     if (run(PY, ['-c', mods]).status !== 0) { if (has('uv')) run('uv', ['pip', 'install', '--python', PY, '-q', ...pkgs]); else { run(PY, ['-m', 'pip', 'install', '-q', '--upgrade', 'pip']); run(PY, ['-m', 'pip', 'install', '-q', ...pkgs]); } }
     if (run(PY, ['-c', mods]).status === 0) say('python-env', `ok (${VENV})`); else { say('python-env', `BROKEN: run  ${PY} -m pip install ${pkgs.join(' ')}`); ok = false; }
     const w = run(PY, ['-c', `import sys; sys.path.insert(0, r'${path.join(SKILL, 'scripts')}'); import fa_align; fa_align._sherpa_recognizer('fa')`]);
@@ -34,34 +36,90 @@ function setup() {
   }
   console.log(ok ? 'All set' : 'Fix the MISSING items above, then run setup again.'); process.exit(ok ? 0 : 1);
 }
+const STYLES = path.join(SKILL, 'styles'), ENGINE = path.join(SKILL, 'engine');
+const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+const listStyles = () => fs.readdirSync(STYLES, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(STYLES, d.name, 'style.json'))).map((d) => ({ dir: path.join(STYLES, d.name), ...readJson(path.join(STYLES, d.name, 'style.json')) })).sort((a, b) => a.id.localeCompare(b.id));
+const channel = () => { try { return readJson(path.join(SKILL, 'channel', 'channel.json')); } catch { return {}; } };
+
+// ---- WCAG contrast of a style's theme (dark-world text, accent, paper-world colours)
+const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+async function checkTheme(st) {
+  const errs = [], warns = [], { THEME: H } = await import(pathToFileURL(path.join(st.dir, 'theme.js')).href);
+  const hex = (v) => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v);
+  const T0 = ['night', 'navy', 'slate', 'mist', 'fog', 'amber', 'amberD', 'amberDeep', 'brick', 'paper', 'ink', 'cream', 'ok', 'aqua', 'rose'];
+  for (const k of T0) if (!hex(H.T?.[k])) errs.push(`T.${k} missing or not #RRGGBB`);
+  for (const k of ['teal', 'plum', 'forest', 'indigo', 'rust']) if (!hex(H.TINTS?.[k])) errs.push(`TINTS.${k} missing or not #RRGGBB`);
+  for (const [k, v] of Object.entries(H.light || {})) { if (!(k in (H.T || {}))) errs.push(`light.${k} is not a T token`); if (!hex(v)) errs.push(`light.${k} not #RRGGBB`); }
+  for (const k of ['fog', 'mist', 'amber', 'amberD', 'aqua', 'rose', 'ok']) if (!hex(H.light?.[k])) errs.push(`light.${k} missing`);
+  for (const k of ['cap', 'body', 'num', 'note', 'lat']) if (!/\{s\}/.test(H.FONT?.[k] || '')) errs.push(`FONT.${k} must contain {s}`);
+  if (!Array.isArray(H.fontsToLoad) || !H.fontsToLoad.length) errs.push('fontsToLoad is empty');
+  for (const k of ['nightTop', 'deep', 'lightTop', 'lightBottom', 'coverLight']) if (!hex(H.bg?.[k])) errs.push(`bg.${k} missing`);
+  if (!/^\d+,\d+,\d+$/.test(H.bg?.glow || '') || !/^\d+,\d+,\d+$/.test(H.bg?.deepRGB || '') || !Array.isArray(H.bg?.glowA)) errs.push('bg.glow / bg.deepRGB must be "r,g,b" and bg.glowA [night, paper]');
+  if (!['magnifier', 'dot', 'bar', 'none'].includes(H.mark)) errs.push('mark must be magnifier | dot | bar | none');
+  if (!H.sheet?.swatches?.length || !H.sheet?.specimens?.length) errs.push('sheet.swatches / sheet.specimens missing');
+  if (!errs.length) {
+    const T = H.T, B = H.bg, L = H.light, want = [['fog on night', T.fog, T.night, 12], ['caption on night', H.captionText, T.night, 12], ['mist on night', T.mist, T.night, 7], ['accent on night', T.amber, T.night, 7], ['brick on night', T.brick, T.night, 3.5], ['aqua on night', T.aqua, T.night, 7], ['rose on night', T.rose, T.night, 5],
+      ...Object.entries(H.TINTS).map(([k, v]) => [`fog on tint ${k}`, T.fog, v, 9]), ['paper: fog on top', L.fog, B.lightTop, 12], ['paper: mist', L.mist, B.lightBottom, 4.5], ['paper: accent', L.amber, B.lightBottom, 4.5], ['paper: aqua', L.aqua, B.lightBottom, 4.5], ['paper: rose', L.rose, B.lightBottom, 4.5], ['ink on paper card', T.ink, T.paper, 12], ['ink on accent chip', T.ink, T.amber, 7]];
+    for (const [n, a, b, m] of want) { const r = cr(a, b); if (r < m) warns.push(`contrast ${n}: ${r.toFixed(2)} < ${m}`); }
+  }
+  return { errs, warns };
+}
+async function stylesCmd(args) {
+  const all = listStyles();
+  if (args.includes('--json')) { console.log(JSON.stringify(all.map((s) => ({ id: s.id, name: s.name, name_fa: s.name_fa, tagline_fa: s.tagline_fa, description: s.description, best_for: s.best_for, accent: s.accent, preview: path.join(s.dir, s.preview), rendered_preview: s.rendered_preview })), null, 2)); return; }
+  if (args.includes('--check')) { let bad = 0; for (const s of all) { const { errs, warns } = await checkTheme(s); say(s.id, errs.length ? 'INVALID' : warns.length ? 'ok with warnings' : 'ok'); errs.forEach((e) => console.log('   ERROR ' + e)); warns.forEach((w) => console.log('   WARN  ' + w)); bad += errs.length; } process.exit(bad ? 1 : 0); }
+  console.log(`${all.length} style(s) installed. Use one with:  node wide.mjs new <name> --style <id>\n`);
+  for (const s of all) { console.log(`${s.id}  —  ${s.name} (${s.name_fa})  accent ${s.accent}`); console.log(`   ${s.tagline_fa} · best for: ${(s.best_for || []).join(', ')}`); console.log(`   preview: ${path.join(s.dir, s.preview)}${s.rendered_preview ? '' : '  (palette card; make a rendered one with: node wide.mjs preview ' + s.id + ')'}\n`); }
+}
 function newVideo(args) {
-  const [name] = args; if (!name) { console.error('usage: new <name> [--dir <parent>]'); process.exit(2); }
-  const i = args.indexOf('--dir'); const parent = i >= 0 ? path.resolve(args[i + 1]) : path.join(os.homedir(), 'toolemi-videos'), dst = path.join(parent, name);
+  const [name] = args; if (!name || name.startsWith('--')) { console.error('usage: new <n> --style <id> [--dir <parent>]'); process.exit(2); }
+  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+  const all = listStyles(); let sid = opt('--style');
+  if (!sid) { if (all.length === 1) sid = all[0].id; else { console.error(`Choose a style first (ask the person, show the previews):\n  ${all.map((s) => s.id).join('\n  ')}\nthen run again with  --style <id>   (node wide.mjs styles  lists them with previews)`); process.exit(3); } }
+  const st = all.find((s) => s.id === sid); if (!st) { console.error(`unknown style "${sid}". Installed: ${all.map((s) => s.id).join(', ')}`); process.exit(2); }
+  const parent = opt('--dir') ? path.resolve(opt('--dir')) : path.join(os.homedir(), 'wide-explainer-videos'), dst = path.join(parent, name);
   if (fs.existsSync(dst)) { console.error(`${dst} already exists: pick another name`); process.exit(2); }
-  fs.mkdirSync(parent, { recursive: true }); fs.cpSync(path.join(SKILL, 'styles', 'toolemi-wide', 'example'), dst, { recursive: true, filter: (p) => !/[\\/](renders|review)([\\/]|$)/.test(p) });
+  fs.mkdirSync(parent, { recursive: true }); fs.cpSync(ENGINE, dst, { recursive: true, filter: (p) => !/[\\/](renders|review|node_modules)([\\/]|$)/.test(p) });
   for (const d of ['renders', 'review']) fs.mkdirSync(path.join(dst, d), { recursive: true });
   for (const f of ['data/narration.wav', 'data/mix.wav', 'data/lines.json', 'data/words.json', 'data/cues.json']) fs.rmSync(path.join(dst, f), { force: true });
-  console.log(dst); console.log(`Read ${path.join(SKILL, 'styles/toolemi-wide/STYLE.md')}, then rewrite script.json + src/shots.js`);
+  fs.copyFileSync(path.join(st.dir, 'theme.js'), path.join(dst, 'src', 'theme.js'));              // the style: tokens
+  if (fs.existsSync(path.join(st.dir, 'overrides'))) fs.cpSync(path.join(st.dir, 'overrides'), dst, { recursive: true, force: true }); // optional: extra fonts, files
+  const man = { ...st }; delete man.dir; fs.writeFileSync(path.join(dst, 'style.json'), JSON.stringify(man, null, 2));
+  const ch = channel(), sj = path.join(dst, 'script.json'), sc = readJson(sj);                      // the channel's brand and call to action
+  if (ch.brand) sc.brand = ch.brand; if (ch.cta) sc.cta = ch.cta; fs.writeFileSync(sj, JSON.stringify(sc, null, 2));
+  console.log(dst); console.log(`style: ${st.name} (${st.id})${ch.configured ? '' : '   NOTE: the channel is not configured yet (channel/channel.json): ask the person for the channel name first'}`);
+  console.log(`Read ${path.join(st.dir, 'STYLE.md')} and ${path.join(SKILL, 'references', 'style-common.md')}, then rewrite script.json + src/shots.js`);
 }
-function selftest() {
-  const T = path.join(os.tmpdir(), 'toolemi-selftest'); fs.rmSync(T, { recursive: true, force: true }); const P = path.join(T, 'v'); fs.mkdirSync(T, { recursive: true });
-  const steps = [['new', () => run(process.execPath, [fileURLToPath(import.meta.url), 'new', 'v', '--dir', T])], ['estimate', () => run(venvPy() || findPython()[0], [path.join(SKILL, 'scripts/estimate.py'), P])], ['check', () => { const r = run(process.execPath, [path.join(P, 'tools/capture.mjs'), 'check'], { cwd: P }); return { status: /CHECK OK/.test(r.stdout) ? 0 : 1, stderr: r.stdout.slice(-400) }; }],
+function selftest(args = []) {
+  const all = listStyles(), i = args.indexOf('--style'), sid = i >= 0 ? args[i + 1] : (all.find((s) => s.id === 'toolemi-wide') || all[0]).id;
+  const T = path.join(os.tmpdir(), 'wide-selftest'); fs.rmSync(T, { recursive: true, force: true }); const P = path.join(T, 'v'); fs.mkdirSync(T, { recursive: true });
+  const steps = [['new', () => run(process.execPath, [fileURLToPath(import.meta.url), 'new', 'v', '--style', sid, '--dir', T])], ['estimate', () => run(venvPy() || findPython()[0], [path.join(SKILL, 'scripts/estimate.py'), P])], ['check', () => { const r = run(process.execPath, [path.join(P, 'tools/capture.mjs'), 'check'], { cwd: P }); return { status: /CHECK OK/.test(r.stdout) ? 0 : 1, stderr: r.stdout.slice(-400) }; }],
     ['cues', () => run(process.execPath, [path.join(P, 'tools/capture.mjs'), 'cues'], { cwd: P })], ['mix', () => run(venvPy() || findPython()[0], [path.join(P, 'tools/mix.py'), P])], ['sources', () => run(venvPy() || findPython()[0], [path.join(SKILL, 'scripts/sources.py'), 'check', P])], ['subtitles', () => run(venvPy() || findPython()[0], [path.join(SKILL, 'scripts/srt.py'), P])],
     ['draft clip', () => run(process.execPath, [path.join(P, 'tools/capture.mjs'), 'video', 'renders/t.mp4', '2', '4', '--draft'], { cwd: P })]];
+  say('style', sid);
   for (const [n, f] of steps) { const r = f(); if (r.status !== 0) { say(n, 'FAILED ' + (r.stderr || '').slice(0, 300)); console.log('SELFTEST FAILED'); process.exit(1); } say(n, 'ok'); }
-  console.log('SELFTEST PASSED'); 
+  console.log('SELFTEST PASSED');
+}
+function preview([sid]) {   // render a style's real style sheet (needs Chrome): saves styles/<id>/style-sheet.png and marks the preview as rendered
+  const st = listStyles().find((s) => s.id === sid); if (!st) { console.error('usage: preview <style-id>  (see: node wide.mjs styles)'); process.exit(2); }
+  const T = path.join(os.tmpdir(), 'wide-preview'); fs.rmSync(T, { recursive: true, force: true });
+  let r = run(process.execPath, [fileURLToPath(import.meta.url), 'new', 'p', '--style', sid, '--dir', T]); if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1); }
+  const out = path.join(st.dir, 'style-sheet.png'); r = run(process.execPath, [path.join(T, 'p', 'tools', 'snap.mjs'), 'sheet.html', out], { cwd: path.join(T, 'p') });
+  if (r.status !== 0 || !fs.existsSync(out)) { console.error('could not render (is Chrome installed? run: node wide.mjs setup)\n' + (r.stderr || r.stdout)); process.exit(1); }
+  const mf = path.join(st.dir, 'style.json'), m = readJson(mf); m.preview = 'style-sheet.png'; m.rendered_preview = true; fs.writeFileSync(mf, JSON.stringify(m, null, 2) + '\n'); console.log('saved ' + out);
 }
 function promote([proj, name, ...desc]) {
   if (!proj || !name) { console.error('usage: promote <project> <element> "<what it is for>"'); process.exit(2); }
-  const src = path.join(path.resolve(proj), 'src', 'library', name + '.js'), dstDir = path.join(SKILL, 'styles', 'toolemi-wide', 'example', 'src', 'library');
+  const src = path.join(path.resolve(proj), 'src', 'library', name + '.js'), dstDir = path.join(ENGINE, 'src', 'library');
   if (!fs.existsSync(src)) { console.error('not found: ' + src); process.exit(2); }
   fs.copyFileSync(src, path.join(dstDir, name + '.js'));
   const mod = fs.readFileSync(src, 'utf8'), args = (mod.match(/args:\s*'([^']*)'/) || [])[1] || '';
-  const lib = path.join(SKILL, 'styles', 'toolemi-wide', 'LIBRARY.md'); let t = fs.readFileSync(lib, 'utf8').replace(/\| _\(none yet\)_[^\n]*\n/, '');
+  const lib = path.join(SKILL, 'references', 'library.md'); let t = fs.readFileSync(lib, 'utf8').replace(/\| _\(none yet\)_[^\n]*\n/, '');
   fs.writeFileSync(lib, t.trimEnd() + `\n| ${name} | src/library/${name}.js | ${desc.join(' ')} | ${args} | ${new Date().toISOString().slice(0, 10)} |\n`);
-  console.log(`saved ${name} into the style library and listed it in LIBRARY.md`);
+  console.log(`saved ${name} into the shared element library (every style) and listed it in references/library.md`);
 }
 const [cmd, ...rest] = process.argv.slice(2);
-if (cmd === 'setup') setup(); else if (cmd === 'new') newVideo(rest); else if (cmd === 'selftest') selftest(); else if (cmd === 'promote') promote(rest);
+if (cmd === 'setup') setup(); else if (cmd === 'new') newVideo(rest); else if (cmd === 'styles') await stylesCmd(rest); else if (cmd === 'preview') preview(rest); else if (cmd === 'selftest') selftest(rest); else if (cmd === 'promote') promote(rest);
 else if (cmd === 'py') { const r = spawnSync(venvPy() || (findPython() || ['python'])[0], rest, { stdio: 'inherit', env: UTF }); process.exit(r.status ?? 1); }
-else { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 6).join('\n').replace(/^\/\/ ?/gm, '')); process.exit(cmd ? 2 : 0); }
+else { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 8).join('\n').replace(/^\/\/ ?/gm, '')); process.exit(cmd ? 2 : 0); }

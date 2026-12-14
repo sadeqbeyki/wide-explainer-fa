@@ -1,0 +1,34 @@
+{
+  "id": "plum-lavender",
+  "name": "Plum & Lavender",
+  "name_fa": "آلویی و اسطوخودوس",
+  "tagline_fa": "شبِ آلویی و یک تأکید اسطوخودوسی",
+  "description": "Deep plum night, one lavender accent and the friendly Shabnam/Lalezar pairing. Warm and reflective: it suits psychology, philosophy, history and culture.",
+  "best_for": [
+    "psychology",
+    "philosophy",
+    "history",
+    "culture and books"
+  ],
+  "accent": "#B79CFF",
+  "night": "#120C1E",
+  "mark": "dot",
+  "fonts": [
+    "Lalezar",
+    "SGKara",
+    "Shabnam",
+    "Vazirmatn"
+  ],
+  "preview": "palette.png",
+  "rendered_preview": false,
+  "contrast": {
+    "method": "WCAG 2.x ratio, computed from theme.js colours",
+    "accent_on_night": 8.4,
+    "text_on_night": 16.7,
+    "all_pairs_pass": true
+  },
+  "license": "MIT (code); fonts SIL OFL 1.1",
+  "author": "<YOUR NAME>",
+  "version": "1.0.0",
+  "engine": ">=0.3.0"
+}

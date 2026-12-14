@@ -14,7 +14,8 @@ The gate fails when: a line has a figure but no src / nosrc · an id is unknown 
 not in the same line or the line before · the term that introduces the source (what_fa) is not said by its first use · a source is neither verified online nor confirmed manually
 (manual = true + manual_note saying what was checked, e.g. a PDF or a paywalled page, by whom and when). A demo project ("demo": true in script.json) may use demo sources.
 """
-import argparse, json, re, html, urllib.request, urllib.error, datetime
+import argparse, json, re, html, ssl, logging, urllib.request, urllib.error, datetime
+from html.parser import HTMLParser
 from pathlib import Path
 
 REQ = ['id', 'figure', 'what_fa', 'say', 'who', 'year', 'url', 'quote']
@@ -34,14 +35,67 @@ def load(P):
     f = P / 'sources.json'
     return json.loads(f.read_text(encoding='utf-8')) if f.exists() else None
 
+class _Text(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True); self.out = []; self.skip = 0
+    def handle_starttag(self, tag, attrs):
+        if tag in ('script', 'style', 'noscript'): self.skip += 1
+        self.out.append(' ')
+    def handle_endtag(self, tag):
+        if tag in ('script', 'style', 'noscript') and self.skip: self.skip -= 1
+        self.out.append(' ')
+    def handle_data(self, d):
+        if not self.skip: self.out.append(d)
+
+def html_text(raw_html):
+    t = _Text()
+    try: t.feed(raw_html); t.close()
+    except Exception: pass
+    return ''.join(t.out)
+
+def squash(s):
+    """Very tolerant form: letters and digits only (ignores spaces, hyphens, ~, >, ligatures, soft hyphens). Used only as a second chance."""
+    import unicodedata
+    s = unicodedata.normalize('NFKC', str(s)).translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'))
+    return re.sub(r'[\W_]+', '', s.lower().replace('\u00ad', ''), flags=re.U)
+
+TLS_FALLBACK = {'used': False}
+# Math fonts without a Unicode map: pypdf prints the glyph name instead of the symbol. Confirmed on Bridge & Paller 2012 (2026-12-09).
+PDF_SYMBOLS = {'11011': '∼', '11022': '>', '11021': '<'}
+PDF_UNKNOWN = {'codes': set()}
+def pdf_symbols(txt):
+    txt = re.sub(r'/H(11011|11022|11021)', lambda m: PDF_SYMBOLS[m.group(1)], txt)
+    def unk(m): PDF_UNKNOWN['codes'].add(m.group(0)); return ' ¤ '      # unknown symbol: kept as a non-word mark, not as letters
+    return re.sub(r'/H\d{5}', unk, txt)
+
+def pdf_text(raw):
+    """Text of a PDF if the optional `pypdf` package is installed (pip install pypdf); otherwise None → the person confirms by hand."""
+    try:
+        import io, pypdf
+        logging.getLogger('pypdf').setLevel(logging.ERROR)
+        rd = pypdf.PdfReader(io.BytesIO(raw))
+        txt = ' '.join((pg.extract_text() or '') for pg in rd.pages[:80])
+        txt = re.sub(r'-\s*\n\s*', '', txt)  # undo line-end hyphenation
+        txt = pdf_symbols(txt)
+        return txt if len(txt.strip()) > 200 else None
+    except Exception:
+        return None
+
 def fetch(url):
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; toolemi-source-check)', 'Accept-Language': 'en,fa'})
-    with urllib.request.urlopen(req, timeout=25) as r:
-        ctype = r.headers.get('Content-Type', ''); raw = r.read(6_000_000)
-    if 'pdf' in ctype.lower() or raw[:4] == b'%PDF': return None, 'pdf'
-    txt = raw.decode(r.headers.get_content_charset() or 'utf-8', errors='replace')
-    txt = re.sub(r'(?is)<(script|style|noscript)[^>]*>.*?</\1>', ' ', txt); txt = re.sub(r'(?s)<[^>]+>', ' ', txt)
-    return html.unescape(txt), ctype
+    TLS_FALLBACK['used'] = False; PDF_UNKNOWN['codes'].clear()
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; wide-explainer-source-check)', 'Accept-Language': 'en,fa'})
+    try:
+        r = urllib.request.urlopen(req, timeout=25)
+    except urllib.error.URLError as e:
+        # Some university servers send an incomplete certificate chain: browsers repair it, Python on Windows does not.
+        if isinstance(getattr(e, 'reason', None), ssl.SSLCertVerificationError):
+            ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+            r = urllib.request.urlopen(req, timeout=25, context=ctx); TLS_FALLBACK['used'] = True
+        else: raise
+    with r:
+        ctype = r.headers.get('Content-Type', ''); raw = r.read(8_000_000); charset = r.headers.get_content_charset() or 'utf-8'
+    if 'pdf' in ctype.lower() or raw[:4] == b'%PDF': return pdf_text(raw), 'pdf'
+    return html_text(raw.decode(charset, errors='replace')), ctype
 
 def verify(P, data):
     n_ok = 0
@@ -50,12 +104,16 @@ def verify(P, data):
         r = {'date': datetime.date.today().isoformat()}
         try:
             text, kind = fetch(s['url'])
-            if text is None: r.update(ok=False, note='PDF: open it and confirm the figure by hand, then set manual=true and write manual_note')
+            if text is None: r.update(ok=False, note='PDF: could not read its text here (install pypdf: pip install pypdf in the kit env) , or it is scanned: open it, confirm the figure by hand, then set manual=true and write manual_note')
             else:
                 page = norm(text); q, fig = norm(s['quote']), norm(s['figure'])
+                sp, sq, sf = squash(text), squash(s['quote']), squash(s['figure'])
                 if q and q in page and fig in q: r.update(ok=True, note='quote and figure found on the page')
+                elif sq and sq in sp and sf in sq: r.update(ok=True, note='quote and figure found on the page (ignoring symbols/spacing/hyphens)')
                 elif q and q in page: r.update(ok=False, note='quote found but it does not contain the figure')
                 else: r.update(ok=False, note='quote NOT found on the page (page changed, paywall, or the quote is not exact)')
+                if r['ok'] and PDF_UNKNOWN['codes'] and re.search(r'[=<>∼~±≈≤≥+×−]', s['quote']): r['note'] += ' · NOTE: this PDF has symbol(s) that could not be read (' + ', '.join(sorted(PDF_UNKNOWN['codes'])) + '): look at the symbol next to the figure in the PDF by eye'
+                if r['ok'] and TLS_FALLBACK['used']: r['note'] += ' · NOTE: the site\'s TLS certificate chain could not be verified on this computer; content matched anyway'
         except Exception as e: r.update(ok=False, note=f'could not open the link: {type(e).__name__} {str(e)[:80]}')
         s['auto'] = r; n_ok += r['ok']
         print(('OK    ' if r['ok'] else 'FAIL  ') + f"{s['id']}  {s['url'][:70]}  → {r['note']}")
@@ -95,6 +153,12 @@ def check(P, online=False):
         else:
             age = (datetime.date.today() - datetime.date.fromisoformat(s['auto']['date'])).days
             if age > 30: warns.append(f'{sid}: verified {age} days ago: run verify again before publishing')
+    # known-issues 33: a sources.json copied over the project's file loses the `auto` results that `verify` stored in it,
+    # and every source then reports «not verified» with no hint of the cause. Say it once, before the per-source errors.
+    pending = [sid for sid in used if not by[sid].get('demo') and not by[sid].get('manual')]
+    no_auto = [sid for sid in pending if not isinstance(by[sid].get('auto'), dict)]
+    if len(no_auto) >= 2 and len(no_auto) * 2 > len(pending):
+        errs.insert(0, f'verify results are missing for {len(no_auto)} of {len(pending)} sources that are not confirmed by hand: was sources.json replaced by a copy made before `verify` ran (or was `verify` never run)? Run  sources.py verify <project>  and then  check  again')
     unused = [s.get('id') for s in data['sources'] if s.get('id') not in used]
     if unused: warns.append(f'sources not used by any line: {unused}')
     if demo: warns.append('DEMO project: sources are placeholders, nothing was verified')

@@ -8,14 +8,21 @@ matching against the script fails. This module uses what is reliable instead:
   4. script words nobody said (a dropped phrase) are FLAGGED and left out; words the ASR mangled are placed by time budget;
   5. words inside a segment share its time by length.
 Output: data/words.json, data/lines.json, data/spoken_diff.txt (what was said per segment + what is missing).
+
+SILENT TITLE LINES: a line with "silent": true (e.g. a chapter title that is only written on the screen, never spoken) is left out of
+the alignment. Its card needs time on screen, so where the recording has less than "hold" seconds of pause between the line before and the
+line after it (default 2.4 s, per line: "hold": 3.0), the tool adds silence there. The original recording is kept as data/narration_raw.wav
+(all analysis is done on it, so re-running is safe); data/narration.wav is the recording WITH the pauses. lines.json gives the silent line
+the window of the pause, so L(i) / cut(i) work as for any other line.
 """
 import sys as _s; _s.stdout.reconfigure(encoding='utf-8', errors='replace'); _s.stderr.reconfigure(encoding='utf-8', errors='replace')   # Windows: legacy console code page
-import json, re, subprocess, sys, tarfile, urllib.request
+import json, re, shutil, subprocess, sys, tarfile, urllib.request, wave
 from difflib import SequenceMatcher
 from pathlib import Path
 
 import os
-HOME = Path(os.environ.get('TOOLEMI_HOME') or (Path.home() / '.toolemi'))
+_LEGACY = Path.home() / '.toolemi'   # kept so an existing install (venv + Whisper model) keeps working
+HOME = Path(os.environ.get('WIDE_EXPLAINER_HOME') or os.environ.get('TOOLEMI_HOME') or (_LEGACY if _LEGACY.exists() else Path.home() / '.wide-explainer'))
 MODEL_URL = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-turbo.tar.bz2'   # multilingual, ~560 MB
 
 
@@ -104,6 +111,9 @@ def transcribe_segments(wav, segs, lang='fa', engine='auto', cache=None):
     texts, rec = [], None
     for i, (s, e) in enumerate(segs):
         key = f'{s:.2f}-{e:.2f}'
+        if key not in cached:        # the same segment can print one hundredth of a second differently on another computer: accept that
+            near = next((k for k in cached if abs(float(k.split('-')[0]) - s) <= 0.015 and abs(float(k.split('-')[1]) - e) <= 0.015), None)
+            if near: cached[key] = cached[near]
         if key in cached: texts.append(cached[key]); continue
         if e - s < 0.3: texts.append(''); continue                  # too short to transcribe: placed by the alignment instead
         a = x[int(max(0, s - 0.2) * sr): int((e + 0.25) * sr)]
@@ -148,6 +158,37 @@ def align_words(script, heard):
     return res
 
 
+def apply_holds(S, words, segs, dur, wav_in, wav_out):
+    """silent title lines: make sure there is a pause for the card. Returns (lines_extra, shift, notes, added_total)"""
+    ins, notes, info = [], [], {}
+    for i, ln in enumerate(S['lines']):
+        if not ln.get('silent'): continue
+        before = [w for w in words if w['line'] < i]; after = [w for w in words if w['line'] > i]
+        prev = max(before, key=lambda w: (w['line'], w['e'])) if before else None; nxt = min(after, key=lambda w: (w['line'], w['s'])) if after else None
+        hold = float(ln.get('hold', 2.4)); info[i] = (prev, nxt)
+        if prev is None or nxt is None: continue
+        pause = nxt['s'] - prev['e']
+        if pause >= hold: continue
+        a, b = prev['_seg'], nxt['_seg']
+        if b > a:
+            g, k = max((segs[q + 1][0] - segs[q][1], q) for q in range(a, b))
+            ins.append(((segs[k][1] + segs[k + 1][0]) / 2, hold - pause)); notes.append(f'  line {i} ({ln.get("text", "")[:40]}): pause was {pause:.2f} s, added {hold - pause:.2f} s of silence at {ins[-1][0]:.2f} s of the original recording')
+        else:
+            notes.append(f'  line {i}: NO pause between the neighbouring lines in the recording (they sit in one unbroken stretch of speech at {prev["e"]:.1f} s): leave a pause there when recording, or cut the audio there')
+    ins.sort()
+    shift = lambda t: t + sum(d for p, d in ins if p <= t)
+    total = sum(d for _, d in ins)
+    if ins:
+        with wave.open(str(wav_in), 'rb') as r: prm = r.getparams(); frames = r.readframes(r.getnframes())
+        sr, bpf = prm.framerate, prm.sampwidth * prm.nchannels; out, last = [], 0
+        for p, d in ins:
+            f = int(round(p * sr)) * bpf; out.append(frames[last:f]); out.append(bytes(int(round(d * sr)) * bpf)); last = f
+        out.append(frames[last:])
+        with wave.open(str(wav_out), 'wb') as w: w.setparams(prm); w.writeframes(b''.join(out))
+    else: shutil.copyfile(wav_in, wav_out)
+    return info, shift, notes, total
+
+
 def run(project, audio, lang='fa', engine='auto'):
     P = Path(project); S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
     try:                                                   # half-space (نیم‌فاصله): می‌کنی, کلمه‌ها ... fixed in text, caps and the manual segment file; changes are listed
@@ -160,13 +201,14 @@ def run(project, audio, lang='fa', engine='auto'):
             seg_txt = [fa_text.fix(t)[0] for t in json.loads(sf.read_text(encoding='utf-8'))]; sf.write_text(json.dumps(seg_txt, ensure_ascii=False, indent=1), encoding='utf-8')
         if changed: (P / 'script.json').write_text(json.dumps(S, ensure_ascii=False, indent=1), encoding='utf-8'); print('half-space fixed: ' + ', '.join(sorted(set(changed))))
     except ImportError: pass
-    wav = P / 'data/narration.wav'
-    if audio: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', audio, '-ac', '1', '-ar', '24000', str(wav)], check=True)
-    segs, dur = speech_segments(wav)
+    wav = P / 'data/narration.wav'; raw = P / 'data/narration_raw.wav'          # raw = the recording as it is; wav = raw + pauses for silent title cards
+    if audio: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', audio, '-ac', '1', '-ar', '24000', str(raw)], check=True)
+    elif not raw.exists(): shutil.copyfile(wav, raw)
+    segs, dur = speech_segments(raw)
     print(f'{len(segs)} speech segments in {dur:.1f} s', flush=True)
-    texts = transcribe_segments(wav, segs, lang, engine, cache=P / 'data/asr_cache.json')
+    texts = transcribe_segments(raw, segs, lang, engine, cache=P / 'data/asr_cache.json')
     heard = [(w, k) for k, t in enumerate(texts) for w in t.split()]
-    toks = [(w, i) for i, ln in enumerate(S['lines']) for w in ln['text'].split() if fa_norm(w)]
+    toks = [(w, i) for i, ln in enumerate(S['lines']) if not ln.get('silent') for w in ln['text'].split() if fa_norm(w)]
     seg_of = align_words([w for w, _ in toks], heard)
     # words without a match: use the neighbours; budget by speech time so a dropped phrase is detected, not squeezed in
     speech = sum(e - s for s, e in segs); rate = sum(weight(w) for w, _ in toks) / max(speech, 1e-6)
@@ -220,14 +262,21 @@ def run(project, audio, lang='fa', engine='auto'):
         W = sum(weight(toks[k][0]) for k in idx) or 1; acc = 0
         for k in idx:
             a = s + (e - s) * acc / W; acc += weight(toks[k][0]); b = s + (e - s) * acc / W
-            words.append({'w': toks[k][0], 'line': toks[k][1], 's': round(a, 3), 'e': round(max(a + 0.04, b - 0.01), 3)})
+            words.append({'w': toks[k][0], 'line': toks[k][1], 's': round(a, 3), 'e': round(max(a + 0.04, b - 0.01), 3), '_seg': sgi})
     words.sort(key=lambda x: (x['line'], x['s']))
+    info, shift, hold_notes, added = apply_holds(S, words, segs, dur, raw, wav)
+    for w in words: w['s'] = round(shift(w['s']), 3); w['e'] = round(shift(w['e']), 3)
     lines = []
     for i, ln in enumerate(S['lines']):
+        if ln.get('silent'):
+            prev, nxt = info.get(i, (None, None))
+            st = (prev['e'] + 0.25) if prev else 0.1; en = (nxt['s'] - 0.15) if nxt else st + float(ln.get('hold', 2.4))
+            lines.append({'i': i, 'text': '', 'silent': True, 'start': round(st, 3), 'end': round(max(en, st + 0.3), 3)}); continue
         ws = [w for w in words if w['line'] == i]
         if ws: lines.append({'i': i, 'text': ' '.join(w['w'] for w in ws), 'start': ws[0]['s'], 'end': ws[-1]['e']})
         else: lines.append({'i': i, 'text': '', 'start': 0, 'end': 0})
-    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur + 0.9, 3), 'lines': lines}, ensure_ascii=False, indent=1), encoding='utf-8')
+    for w in words: w.pop('_seg', None)
+    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur + added + 0.9, 3), 'lines': lines}, ensure_ascii=False, indent=1), encoding='utf-8')
     (P / 'data/words.json').write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding='utf-8')
     rep = ['SPOKEN vs SCRIPT', '']
     for sgi, ((s, e), t) in enumerate(zip(segs, texts)):
@@ -238,7 +287,9 @@ def run(project, audio, lang='fa', engine='auto'):
         for k in sorted(flagged): rep.append(f'  line {toks[k][1]}: {toks[k][0]}')
         rep.append('-> fix script.json (text + caps) to what was said, then run words.py again, or ask the speaker.')
     else: rep += ['', 'Every script word found a place in the recording.']
+    if hold_notes: rep += ['', 'SILENT TITLE LINES (times above are from the original recording, before the pauses were added):'] + hold_notes
     (P / 'data/spoken_diff.txt').write_text('\n'.join(rep), encoding='utf-8')
     (P / 'data/words.txt').write_text('\n'.join(f"{w['s']:7.2f} {w['e']:7.2f}  L{w['line']:<2d} {w['w']}" for w in words), encoding='utf-8')
     print('\n'.join(rep[-(len(flagged) + 4):] if flagged else rep[-1:]))
+    if hold_notes: print('\n'.join(['silent title lines:'] + hold_notes))
     print(f'data/words.json: {len(words)} words, {len(flagged)} flagged · data/spoken_diff.txt written')

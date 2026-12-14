@@ -1,7 +1,13 @@
 __pycache__/
 *.pyc
-styles/toolemi-wide/example/renders/
-styles/toolemi-wide/example/review/
-styles/toolemi-wide/example/data/mix.wav
-styles/toolemi-wide/example/data/narration.wav
-styles/toolemi-wide/example/data/cues.json
+*.bak
+*.bak_*
+# your own video projects and recordings never belong in the skill
+project/
+projects/
+engine/renders/
+engine/review/
+engine/data/mix.wav
+engine/data/narration.wav
+engine/data/narration_raw.wav
+engine/data/cues.json

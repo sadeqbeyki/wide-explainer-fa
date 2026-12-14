@@ -1,1 +1,10 @@
-{ "name": "toolemi", "title": "تولمی", "language": "fa", "format": "YouTube long-form, 5-15 min, voice only (no face on camera)", "style": "toolemi-wide", "description": "Toolemi channel pack: brand, script rules, delivery checklist. Lives inside the skill; edit these files as the channel grows." }
+{
+  "configured": false,
+  "name": "",
+  "brand": "",
+  "handle": "",
+  "cta": "",
+  "language": "fa",
+  "format": "YouTube long-form, 5-15 min, voice only (no face on camera)",
+  "description": "Your channel pack. Claude fills it in the first time (stage 0 of SKILL.md): brand = the name drawn on screen, cta = the closing call to action. A finished example: examples/toolemi-channel/"
+}

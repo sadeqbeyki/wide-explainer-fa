@@ -1,0 +1,33 @@
+{
+  "id": "graphite-sky",
+  "name": "Graphite & Sky",
+  "name_fa": "گرافیت و آسمان",
+  "tagline_fa": "گرافیت خنثی و یک تأکید آبی روشن",
+  "description": "Neutral graphite, a single sky-blue accent and a geometric type pairing (Vazirmatn for captions and numbers). Sober and newsroom-like: it suits news explainers, economy, finance and business.",
+  "best_for": [
+    "news explainers",
+    "economy and finance",
+    "business",
+    "politics (neutral tone)"
+  ],
+  "accent": "#46BDFF",
+  "night": "#111317",
+  "mark": "bar",
+  "fonts": [
+    "SGKara",
+    "Shabnam",
+    "Vazirmatn"
+  ],
+  "preview": "palette.png",
+  "rendered_preview": false,
+  "contrast": {
+    "method": "WCAG 2.x ratio, computed from theme.js colours",
+    "accent_on_night": 8.8,
+    "text_on_night": 16.9,
+    "all_pairs_pass": true
+  },
+  "license": "MIT (code); fonts SIL OFL 1.1",
+  "author": "<YOUR NAME>",
+  "version": "1.0.0",
+  "engine": ">=0.3.0"
+}

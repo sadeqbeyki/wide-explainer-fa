@@ -1,4 +1,4 @@
-# Free cloud rendering of a Toolemi Wide video (no cost on a public repo; ~2000 free minutes a month on a private one).
+# Free cloud rendering of a wide explainer video (no cost on a public repo; ~2000 free minutes a month on a private one).
 # The cloud only needs the project folder WITHOUT your voice: video parts are rendered from script.json + data/lines.json + data/words.json.
 # You add the sound on your own computer afterwards (one fast ffmpeg command, see references/render-free.md).
 #   1. put your project folder (with data/lines.json and data/words.json, WITHOUT narration.wav / mix.wav) in a GitHub repo at  video/

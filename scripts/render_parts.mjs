@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Renders a project in parts (optionally several at once), then joins them and adds the audio. Slow machines/sandboxes: this is the way to render long videos.
 //   node render_parts.mjs <project> <out.mp4> [--seconds 25] [--jobs N] [--draft] [--to <sec>] [--budget <sec>]
-// - parts are cached in <project>/renders/parts/: running the command again skips finished parts (resume after an interruption)
+// - parts are cached in <project>/renders/parts/: running the command again skips finished parts (resume after an interruption); draft parts are named ..._draft.mp4 so they are never reused by a final build
 // - --jobs: parts rendered at the same time (default: CPU cores - 1, at most 4). Each job is a separate Chrome.
 // - --budget: stop starting new parts after this many seconds and exit with code 3 ("run again"): for environments where one command may only run a few minutes
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn, spawnSync } from 'node:child_process';
@@ -10,7 +10,7 @@ const P = path.resolve(a[0] || '.'), OUT = path.resolve(a[1] || path.join(P, 're
 const segLen = +flag('--seconds', 25), jobs = +flag('--jobs', Math.max(1, Math.min(4, os.cpus().length - 1))), budget = +flag('--budget', 1e9), draft = a.includes('--draft');
 const dur = JSON.parse(fs.readFileSync(path.join(P, 'data/lines.json'), 'utf8')).duration, to = Math.min(+flag('--to', dur), dur);
 const dir = path.join(P, 'renders', 'parts'); fs.mkdirSync(dir, { recursive: true });
-const parts = []; for (let s = 0, i = 0; s < to - 1e-6; s += segLen, i++) parts.push({ i, s, e: Math.min(to, s + segLen), file: path.join(dir, `p${String(i).padStart(2, '0')}_${s}_${Math.min(to, s + segLen)}.mp4`) });
+const parts = []; for (let s = 0, i = 0; s < to - 1e-6; s += segLen, i++) parts.push({ i, s, e: Math.min(to, s + segLen), file: path.join(dir, `p${String(i).padStart(2, '0')}_${s}_${Math.min(to, s + segLen)}${draft ? '_draft' : ''}.mp4`) });
 const todo = parts.filter((p) => !fs.existsSync(p.file)); const t0 = Date.now(); let running = 0, idx = 0, failed = false, stopped = false;
 console.log(`${parts.length} parts of ${segLen} s (${todo.length} to render), ${jobs} at a time`);
 await new Promise((done) => {

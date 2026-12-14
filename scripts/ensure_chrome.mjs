@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Finds a browser for rendering; if there is none (typically a locked-down Linux sandbox) installs a headless Chromium from npm.
-// Prints the path and saves it to ~/.toolemi/chrome-path (capture.mjs reads that file). Works with WebGL (SwiftShader), .
+// Prints the path and saves it to <home>/chrome-path (capture.mjs reads that file). Works with WebGL (SwiftShader), .
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
-const FH = process.env.TOOLEMI_HOME || path.join(os.homedir(), '.toolemi'); fs.mkdirSync(FH, { recursive: true });
+const FH = process.env.WIDE_EXPLAINER_HOME || process.env.TOOLEMI_HOME || (fs.existsSync(path.join(os.homedir(), '.toolemi')) ? path.join(os.homedir(), '.toolemi') : path.join(os.homedir(), '.wide-explainer')); fs.mkdirSync(FH, { recursive: true });
 const save = (p) => { fs.writeFileSync(path.join(FH, 'chrome-path'), p); console.log(p); };
 const cands = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium',

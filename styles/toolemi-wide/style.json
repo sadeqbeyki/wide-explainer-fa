@@ -1,0 +1,19 @@
+{
+  "id": "toolemi-wide",
+  "name": "Fog & Amber",
+  "name_fa": "مه و کهربا",
+  "tagline_fa": "دفترچه‌ی کارآگاه در مه",
+  "description": "The detective's notebook in the fog: thin glowing line-art on dark fog, amber as the only accent, a clue is a red thread. The reference style of the kit, with all three worlds (night, chapter tint, paper).",
+  "best_for": ["investigations", "explainers built on evidence and sources", "social science and psychology", "mystery-flavoured topics"],
+  "accent": "#F2B33D",
+  "night": "#0B1020",
+  "mark": "magnifier",
+  "fonts": ["Shabnam", "Lalezar", "SGKara", "Vazirmatn"],
+  "preview": "style-sheet.png",
+  "rendered_preview": true,
+  "contrast": { "method": "WCAG 2.x ratio, computed from theme.js colours", "accent_on_night": 10.2, "text_on_night": 16.2, "all_pairs_pass": false, "note": "paper-world accent on cream is about 2.8:1: fine for lines and large type, weak for small text" },
+  "license": "MIT (code); fonts SIL OFL 1.1",
+  "author": "<YOUR NAME>",
+  "version": "1.0.0",
+  "engine": ">=0.3.0"
+}

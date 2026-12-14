@@ -1,0 +1,13 @@
+v0.3.0: selectable styles, configurable brand, sources check fix
+
+- Split into a shared engine/ and per-style packs in styles/<id>/ (theme.js, style.json, STYLE.md).
+  The engine reads colours, fonts, backgrounds and logo kind from the theme.
+- wide.mjs: new `styles` (--json, --check with WCAG contrast), `preview <id>`;
+  `new <name> --style <id>` is required when several styles are installed.
+- Add styles: midnight-mint, graphite-sky, plum-lavender (contrast-checked, not yet rendered in a browser).
+- Brand is no longer hard-coded: channel/channel.json supplies the on-screen name and CTA;
+  the author's own pack moved to examples/toolemi-channel/. SKILL.md stage 0 asks for channel + style.
+- sources.py check: one clear line when verify results are missing (known-issues 33).
+- Home folder ~/.wide-explainer (legacy ~/.toolemi still honoured).
+- Verified: default style draws 262,153 canvas calls identical to the previous engine.
+- Cleanup: remove project data, update scripts, backups; add LICENSE, README, CHANGELOG.
