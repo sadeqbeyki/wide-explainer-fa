@@ -6,6 +6,9 @@ import { ctx, W, H, Z, clamp, lerp, seg, eo, eio, eob, TAU, rr, isRTL } from './
 import { THEME } from '../theme.js';   // the style's tokens: palette, chapter tints, fonts, backgrounds (see styles/<id>/theme.js)
 
 export const T = THEME.T;
+export const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',');
+// colour roles as 'r,g,b' for rgba(): every translucent overlay is built from the theme, never from a literal
+export const RGB = { fog: hexRGB(THEME.T.fog), mist: hexRGB(THEME.T.mist), ink: hexRGB(THEME.light.fog), amber: hexRGB(THEME.T.amber), paper: hexRGB(THEME.T.paper), brick: hexRGB(THEME.T.brick), glass: THEME.bg.glassRGB, mistSoft: THEME.bg.mistSoftRGB };
 // chapter tints (dark colour fields for the `tint` world)
 export const TINTS = THEME.TINTS;
 export const FONT = THEME.FONT;
@@ -39,7 +42,7 @@ function base(light, tint) {
 function blob(light, w = 900, h = 500, alpha = 1) {
   const k = `b${light}_${w}_${h}_${alpha}`; if (CACHE[k]) return CACHE[k];
   const c = mk(w, h), g = c.getContext('2d'); const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-  rg.addColorStop(0, light ? 'rgba(120,110,90,.18)' : 'rgba(150,175,195,.20)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = alpha; g.fillStyle = rg; g.save(); g.translate(w / 2, h / 2); g.scale(1, 0.55); g.translate(-w / 2, -h / 2); g.fillRect(0, 0, w, h); g.restore(); return (CACHE[k] = c);
+  rg.addColorStop(0, light ? 'rgba(120,110,90,.18)' : `rgba(${RGB.mistSoft},.20)`); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = alpha; g.fillStyle = rg; g.save(); g.translate(w / 2, h / 2); g.scale(1, 0.55); g.translate(-w / 2, -h / 2); g.fillRect(0, 0, w, h); g.restore(); return (CACHE[k] = c);
 }
 /** the static part of a world's background (gradient, light pool, grain): one cached image */
 export const bgBase = (light, tint) => base(light, tint);
@@ -58,17 +61,16 @@ export function mistWipe(lt, light = false, d = 0.7) {
 export function cloud(x, y, s = 1, a = 1, fillCol = null) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = a; ctx.lineJoin = 'round';
   const p = () => { ctx.beginPath(); ctx.moveTo(-70, 20); ctx.arc(-50, 0, 24, Math.PI * 0.9, Math.PI * 1.55); ctx.arc(-8, -12, 34, Math.PI * 1.15, Math.PI * 1.9); ctx.arc(40, 2, 26, Math.PI * 1.45, Math.PI * 0.3); ctx.lineTo(-62, 26); ctx.closePath(); };
-  p(); ctx.fillStyle = fillCol || (LIGHT ? 'rgba(255,255,255,.7)' : 'rgba(169,188,198,.10)'); ctx.fill(); ctx.strokeStyle = LIGHT ? 'rgba(20,26,51,.55)' : 'rgba(232,238,240,.4)'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  p(); ctx.fillStyle = fillCol || (LIGHT ? 'rgba(255,255,255,.7)' : `rgba(${RGB.mist},.10)`); ctx.fill(); ctx.strokeStyle = LIGHT ? `rgba(${RGB.ink},.55)` : `rgba(${RGB.fog},.4)`; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
 }
 /** a thin ground line across the scene with clouds drifting above it (ref: explainer "horizon") */
 export function horizon(y, t, o = {}) {
-  ctx.save(); ctx.strokeStyle = LIGHT ? 'rgba(20,26,51,.75)' : 'rgba(232,238,240,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.strokeStyle = LIGHT ? `rgba(${RGB.ink},.75)` : `rgba(${RGB.fog},.35)`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); ctx.restore();
   const n = o.n ?? 5; for (let i = 0; i < n; i++) { const sp = 10 + (i % 3) * 5, x = W + 150 - ((i * 487 + t * sp) % (W + 400)), yy = y - 90 - (i % 3) * 60 - ((i * 53) % 40); cloud(x, yy, 0.8 + (i % 3) * 0.25, 0.9); }
 }
 
 // ───────────── soft colour: halos and washes (the glow-fill look) ─────────────
 /** a soft light halo behind a figure */
-const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',');
 export function halo(x, y, r, c = T.amber, a = 0.28) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); const rgb = hexRGB(c === T.aqua || c === T.rose || c === T.amber ? c : T.amber); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
 /** fill a closed path softly with a two-colour wash (clipped to the path), e.g. wash(() => rr..., T.aqua, T.amber, x, y, w, h) */
 export function wash(path, c1 = T.aqua, c2 = T.amber, x = 0, y = 0, w = 200, h = 200, a = 0.30) {
@@ -83,7 +85,7 @@ export function glow(path, col = T.amber, w = 5, p = 1, L = 1400, a = 1) {
   ctx.restore();
 }
 const tr = (x, y, s, fn) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); fn(); ctx.restore(); };
-const dark = (a = 0.55) => (ctx.fillStyle = `rgba(8,12,26,${a})`);   // translucent fill so thin lines stay readable over mist
+const dark = (a = 0.55) => (ctx.fillStyle = `rgba(${RGB.glass},${a})`);   // translucent fill so thin lines stay readable over mist
 
 export const art = {
   head(x, y, s, p = 1, col = T.fog) { tr(x, y, s, () => { glow(() => { ctx.beginPath(); ctx.moveTo(120, 470); ctx.bezierCurveTo(110, 380, 90, 330, 90, 270); ctx.bezierCurveTo(60, 200, 80, 100, 170, 60); ctx.bezierCurveTo(260, 20, 360, 60, 380, 150); ctx.bezierCurveTo(385, 190, 392, 215, 402, 240); ctx.lineTo(425, 285); ctx.lineTo(400, 295); ctx.bezierCurveTo(398, 320, 396, 335, 388, 350); ctx.bezierCurveTo(396, 370, 380, 390, 360, 395); ctx.bezierCurveTo(330, 430, 300, 440, 285, 470); }, col, 3.2, p, 1500); }); },
@@ -104,7 +106,7 @@ export const art = {
   qmark(x, y, s, p = 1) { tr(x, y, s, () => { glow(() => { ctx.beginPath(); ctx.arc(0, 0, 100, 0, TAU); }, T.amber, 5, p, 700); if (p > 0.6) { ctx.font = font('num', 170); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillStyle = T.amber; ctx.globalAlpha = fade(p, 0.6, 0.4); ctx.fillText('؟', 0, 14); } }); },
 };
 /** a grid of small glowing dots = people. k = filled fraction */
-export function dots(x, y, w, h, k, col = T.amber) { const gap = 28, cols = Math.floor(w / gap), rows = Math.floor(h / gap), n = cols * rows, m = Math.floor(n * clamp(k)); for (let i = 0; i < n; i++) { const cx = x - w / 2 + (i % cols) * gap + gap / 2, cy = y - h / 2 + Math.floor(i / cols) * gap + gap / 2; ctx.beginPath(); ctx.arc(cx, cy, i < m ? 7 : 4.5, 0, TAU); ctx.fillStyle = i < m ? col : 'rgba(169,188,198,.22)'; if (i < m && i > m - 40) { ctx.globalAlpha = 0.35; ctx.arc(cx, cy, 14, 0, TAU); } ctx.fill(); ctx.globalAlpha = 1; } }
+export function dots(x, y, w, h, k, col = T.amber) { const gap = 28, cols = Math.floor(w / gap), rows = Math.floor(h / gap), n = cols * rows, m = Math.floor(n * clamp(k)); for (let i = 0; i < n; i++) { const cx = x - w / 2 + (i % cols) * gap + gap / 2, cy = y - h / 2 + Math.floor(i / cols) * gap + gap / 2; ctx.beginPath(); ctx.arc(cx, cy, i < m ? 7 : 4.5, 0, TAU); ctx.fillStyle = i < m ? col : `rgba(${RGB.mist},.22)`; if (i < m && i > m - 40) { ctx.globalAlpha = 0.35; ctx.arc(cx, cy, 14, 0, TAU); } ctx.fill(); ctx.globalAlpha = 1; } }
 /** a glowing bar (stroke + faint fill) */
 export function bar(x, base, w, h, col, p = 1) { if (h * p <= 1) return; const y = base - h * p; ctx.save(); ctx.fillStyle = col; ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, h * p, 18); ctx.fill(); ctx.restore(); glow(() => { ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, h * p, 18); }, col, 5, 1, 1200); }
 
@@ -120,7 +122,7 @@ export const num = (v, x, y, size, col = T.amber, sc = 1) => text(Math.round(v).
 /** a label tag: kind 'dark' (default), 'amber', 'red', 'paper' */
 export function tag(s, x, y, size, kind = 'dark', sc = 1, rot = 0, light = false) {
   if (sc <= 0) return; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(sc, sc); ctx.font = font(/[\u0600-\u06FF]/.test(s) ? 'cap' : 'lat', size); ctx.letterSpacing = '0px';
-  const w = ctx.measureText(s).width + size * 1.2, h = size * 1.7; const K = { dark: [light ? 'rgba(20,26,51,.85)' : 'rgba(8,12,26,.72)', T.fog, 'rgba(169,188,198,.35)'], amber: [T.amber, T.ink, 'rgba(0,0,0,0)'], red: [T.brick, '#F6EDE0', 'rgba(0,0,0,0)'], paper: [T.paper, T.ink, 'rgba(0,0,0,0)'] }[kind];
+  const w = ctx.measureText(s).width + size * 1.2, h = size * 1.7; const K = { dark: [light ? `rgba(${RGB.ink},.85)` : `rgba(${RGB.glass},.72)`, T.fog, `rgba(${RGB.mist},.35)`], amber: [T.amber, T.ink, 'rgba(0,0,0,0)'], red: [T.brick, '#F6EDE0', 'rgba(0,0,0,0)'], paper: [T.paper, T.ink, 'rgba(0,0,0,0)'] }[kind];
   ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; ctx.fillStyle = K[0]; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, kind === 'paper' ? 8 : h / 2); ctx.fill(); ctx.shadowColor = 'transparent';
   ctx.lineWidth = 2; ctx.strokeStyle = K[2]; ctx.stroke(); ctx.fillStyle = K[1]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = isRTL(s) ? 'rtl' : 'ltr'; ctx.fillText(s, 0, size * 0.05); ctx.restore();
 }
@@ -140,12 +142,12 @@ export function thread(a, b, p = 1, sag = 60, col = T.brick) {
 }
 /** a figure label: leader line + small SG Kara note ("شکل ۱ · ..."). from -> to is the leader, the text sits at `to` */
 export function fig(s, from, to, p = 1, align = 'right', light = false) {
-  if (p <= 0) return; ctx.save(); ctx.globalAlpha = fade(p, 0, 1); ctx.strokeStyle = light ? 'rgba(20,26,51,.55)' : 'rgba(232,238,240,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(from[0], from[1]); ctx.lineTo(lerp(from[0], to[0], eo(p)), lerp(from[1], to[1], eo(p))); ctx.stroke();
+  if (p <= 0) return; ctx.save(); ctx.globalAlpha = fade(p, 0, 1); ctx.strokeStyle = light ? `rgba(${RGB.ink},.55)` : `rgba(${RGB.fog},.5)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(from[0], from[1]); ctx.lineTo(lerp(from[0], to[0], eo(p)), lerp(from[1], to[1], eo(p))); ctx.stroke();
   text(s, to[0] + (align === 'right' ? 6 : -6), to[1] - 16, 34, { f: 'note', col: light ? T.navy : T.fog, align }); ctx.restore();
 }
 /** a claim that gets struck out in red (a wrong theory). p = how much of the strike is drawn */
 export function claim(s, x, y, p = 0, sc = 1, rot = 0.04, light = false) {
-  if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.font = font('body', 44); const w = ctx.measureText(s).width + 70; ctx.fillStyle = light ? 'rgba(20,26,51,.08)' : 'rgba(232,238,240,.08)'; ctx.beginPath(); ctx.roundRect(-w / 2, -58, w, 116, 18); ctx.fill();
+  if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.font = font('body', 44); const w = ctx.measureText(s).width + 70; ctx.fillStyle = light ? `rgba(${RGB.ink},.08)` : `rgba(${RGB.fog},.08)`; ctx.beginPath(); ctx.roundRect(-w / 2, -58, w, 116, 18); ctx.fill();
   text(s, 0, 4, 44, { f: 'body', col: light ? T.navy : T.fog }); if (p > 0) { ctx.strokeStyle = T.brick; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-w / 2 - 12, 8); ctx.lineTo(lerp(-w / 2 - 12, w / 2 + 12, eo(p)), 8 - 20 * eo(p)); ctx.stroke(); } ctx.restore();
 }
 export function stamp(s, x, y, sc = 1, rot = -0.12, col = T.brick) { if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.globalAlpha = 0.92; ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(-150, -62, 300, 124, 16); ctx.stroke(); ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-140, -52, 280, 104, 10); ctx.stroke(); text(s, 0, 6, 62, { f: 'num', col }); ctx.restore(); }

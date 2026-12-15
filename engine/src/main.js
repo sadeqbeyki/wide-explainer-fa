@@ -15,7 +15,7 @@ const OP = (window.OP = { ready: false });
 
 (async () => {
   try {
-    for (const f of THEME.fontsToLoad) await document.fonts.load(f, 'آب Ab');
+    for (const f of [...new Set([...THEME.fontsToLoad, ...Object.values(THEME.FONT).map((f) => f.replace('{s}', 100))])]) await document.fonts.load(f, 'آب Ab');
     await loadAssets(); await loadSources();
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
     await loadTiming();

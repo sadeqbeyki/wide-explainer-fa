@@ -6,7 +6,7 @@ import sys as _s; _s.stdout.reconfigure(encoding='utf-8', errors='replace'); _s.
   node scripts/wide.mjs py scripts/sources.py verify   <project>     open every link, look for the quote and the figure, write the result into sources.json
   node scripts/wide.mjs py scripts/sources.py describe <project>     the "sources" block for the YouTube description
 
-sources.json -> { "sources": [ { "id": "s1", "figure": "54%", "claim": "...", "what_fa": "فراتحلیل", "say": "باند و دیپائولو", "show": "Bond & DePaulo",
+sources.json -> { "sources": [ { "id": "s1", "figure": "54%", "claim": "...", "what_fa": "فراتحلیل", "say": ["باند و دیپائولو", "تیم پژوهشی", "دیگشون"],   (one name or a list of the wordings the narrator really uses) "show": "Bond & DePaulo",
                                  "who": "Bond CF, DePaulo BM", "year": 2006, "url": "https://...", "quote": "text copied from the page that contains the figure",
                                  "manual": false, "manual_note": "" } ] }
 In script.json a line that states a figure lists its sources: "src": ["s1"] (or "nosrc": "why no source is needed", e.g. counting the video's own steps).
@@ -35,23 +35,34 @@ def load(P):
     f = P / 'sources.json'
     return json.loads(f.read_text(encoding='utf-8')) if f.exists() else None
 
+INLINE = {'a', 'abbr', 'b', 'bdi', 'bdo', 'cite', 'code', 'em', 'font', 'i', 'mark', 'q', 's', 'small', 'span', 'strong', 'sub', 'sup', 'u'}
 class _Text(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True); self.out = []; self.skip = 0
+    """Page text. Inline tags (<i>, <span>, <a> ...) add NO space, so a word split by markup stays one word; block tags add one.
+    drop_sup=True also drops <sup>/<sub>: journal pages put reference numbers there («deception,<sup>12</sup> and»), which are not in the quote."""
+    def __init__(self, drop_sup=False):
+        super().__init__(convert_charrefs=True); self.out = []; self.skip = 0; self.sup = 0; self.drop_sup = drop_sup
     def handle_starttag(self, tag, attrs):
-        if tag in ('script', 'style', 'noscript'): self.skip += 1
-        self.out.append(' ')
+        if tag in ('script', 'style', 'noscript', 'template'): self.skip += 1
+        if self.drop_sup and tag in ('sup', 'sub'): self.sup += 1
+        if tag not in INLINE: self.out.append(' ')
     def handle_endtag(self, tag):
-        if tag in ('script', 'style', 'noscript') and self.skip: self.skip -= 1
-        self.out.append(' ')
+        if tag in ('script', 'style', 'noscript', 'template') and self.skip: self.skip -= 1
+        if self.drop_sup and tag in ('sup', 'sub') and self.sup: self.sup -= 1
+        if tag not in INLINE: self.out.append(' ')
     def handle_data(self, d):
-        if not self.skip: self.out.append(d)
+        if not self.skip and not self.sup: self.out.append(d)
 
-def html_text(raw_html):
-    t = _Text()
+def html_text(raw_html, drop_sup=False):
+    t = _Text(drop_sup)
     try: t.feed(raw_html); t.close()
     except Exception: pass
     return ''.join(t.out)
+
+CITE = re.compile(r'\[\s*\d+(?:\s*[,–\-]\s*\d+)*\s*\]|\(\s*\d+(?:\s*[,–\-]\s*\d+)*\s*\)')
+def page_views(raw_html):
+    """Several readings of the same page, from the literal one to the one without reference markers, so a quote copied from the reading text still matches."""
+    a = html_text(raw_html); b = html_text(raw_html, drop_sup=True)
+    return [a, b, CITE.sub(' ', b)]
 
 def squash(s):
     """Very tolerant form: letters and digits only (ignores spaces, hyphens, ~, >, ligatures, soft hyphens). Used only as a second chance."""
@@ -81,21 +92,89 @@ def pdf_text(raw):
     except Exception:
         return None
 
+BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+BROWSER_HEADERS = {'User-Agent': BROWSER_UA, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf;q=0.8,*/*;q=0.7', 'Accept-Language': 'en-US,en;q=0.9,fa;q=0.8', 'Upgrade-Insecure-Requests': '1'}
+BLOCK_HTTP = (401, 403, 429, 451, 503)
+CHALLENGE = re.compile(r'just a moment|enable javascript|checking your browser|preparing to download|access denied|captcha|verify you are (?:a )?human|are you a robot', re.I)
+
+def chrome_path():
+    import os, shutil
+    c = os.environ.get('CHROME')
+    if c and Path(c).exists(): return c
+    homes = [os.environ.get('WIDE_EXPLAINER_HOME'), os.environ.get('TOOLEMI_HOME'), str(Path.home() / '.toolemi'), str(Path.home() / '.wide-explainer')]
+    for h in filter(None, homes):
+        try:
+            q = (Path(h) / 'chrome-path').read_text(encoding='utf-8').strip()
+            if q and Path(q).exists(): return q
+        except Exception: pass
+    for n in ('google-chrome', 'chromium', 'chromium-browser', 'chrome', 'msedge'):
+        w = shutil.which(n)
+        if w: return w
+    for f in (r'C:\Program Files\Google\Chrome\Application\chrome.exe', r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe', r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'):
+        if Path(f).exists(): return f
+    return None
+
+def chrome_dom(url):
+    """The page as a real (headless) browser sees it, scripts run. For sites that answer 403 to a plain program or hide the text behind JavaScript. None if there is no Chrome."""
+    import os, subprocess, tempfile
+    c = chrome_path()
+    if not c: return None
+    with tempfile.TemporaryDirectory() as prof:
+        args = [c, '--headless=new', '--disable-gpu', '--no-first-run', f'--user-data-dir={prof}', '--virtual-time-budget=20000', '--dump-dom', url]
+        if hasattr(os, 'getuid') and os.getuid() == 0: args.insert(1, '--no-sandbox')
+        try: r = subprocess.run(args, capture_output=True, timeout=90)
+        except Exception: return None
+    out = r.stdout.decode('utf-8', errors='replace')
+    return out if len(out) > 200 else None
+
 def fetch(url):
+    """-> (text, kind, info). info = {'via': 'http' | 'chrome', 'chars': n, 'views': [alternative readings of an HTML page], 'why': ...}"""
     TLS_FALLBACK['used'] = False; PDF_UNKNOWN['codes'].clear()
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; wide-explainer-source-check)', 'Accept-Language': 'en,fa'})
+    req = urllib.request.Request(url, headers=BROWSER_HEADERS); info = {'via': 'http', 'views': None}
+    raw = ctype = charset = None
     try:
-        r = urllib.request.urlopen(req, timeout=25)
-    except urllib.error.URLError as e:
-        # Some university servers send an incomplete certificate chain: browsers repair it, Python on Windows does not.
-        if isinstance(getattr(e, 'reason', None), ssl.SSLCertVerificationError):
-            ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
-            r = urllib.request.urlopen(req, timeout=25, context=ctx); TLS_FALLBACK['used'] = True
-        else: raise
-    with r:
-        ctype = r.headers.get('Content-Type', ''); raw = r.read(8_000_000); charset = r.headers.get_content_charset() or 'utf-8'
-    if 'pdf' in ctype.lower() or raw[:4] == b'%PDF': return pdf_text(raw), 'pdf'
-    return html_text(raw.decode(charset, errors='replace')), ctype
+        try: r = urllib.request.urlopen(req, timeout=25)
+        except urllib.error.URLError as e:
+            # Some university servers send an incomplete certificate chain: browsers repair it, Python on Windows does not.
+            if isinstance(getattr(e, 'reason', None), ssl.SSLCertVerificationError):
+                ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+                r = urllib.request.urlopen(req, timeout=25, context=ctx); TLS_FALLBACK['used'] = True
+            else: raise
+        with r:
+            ctype = r.headers.get('Content-Type', ''); raw = r.read(8_000_000); charset = r.headers.get_content_charset() or 'utf-8'
+    except urllib.error.HTTPError as e:
+        if e.code not in BLOCK_HTTP: raise
+        info['why'] = f'HTTP {e.code} for a plain program'
+    if raw is not None:
+        if 'pdf' in ctype.lower() or raw[:4] == b'%PDF': t = pdf_text(raw); info['chars'] = len(t or ''); return t, 'pdf', info
+        page = raw.decode(charset, errors='replace'); views = page_views(page); text = views[0]
+        if len(text.strip()) >= 1500 and not CHALLENGE.search(text[:3000]):
+            info.update(chars=len(text), views=views); return text, ctype, info
+        info['why'] = f'the page text is very short ({len(text.strip())} characters) or looks like a bot check / JavaScript page'
+    dom = chrome_dom(url)           # second chance: a real browser
+    if dom is None:
+        if raw is None: raise urllib.error.HTTPError(url, 403, 'blocked for a plain program and no Chrome found (run: node scripts/wide.mjs doctor)', None, None)
+        info.update(chars=len(text), views=views); return text, ctype, info
+    views = page_views(dom); info.update(via='chrome', chars=len(views[0]), views=views); return views[0], 'text/html', info
+
+def near_match(page_norm, quote_norm):
+    """The stretch of the page that is closest to the quote: (coverage 0..1, quote words missing from that stretch). Anchored on 3-word groups, so it stays fast on long pages."""
+    import difflib
+    pt, qt = page_norm.split(), quote_norm.split()
+    if len(qt) < 5 or len(pt) < 5: return 0, []
+    idx = {}
+    for i in range(len(pt) - 2): idx.setdefault(tuple(pt[i:i + 3]), []).append(i)
+    starts = set()
+    for k in list(range(0, min(len(qt) - 2, 12))) + list(range(max(0, len(qt) - 14), len(qt) - 2)):
+        for i in idx.get(tuple(qt[k:k + 3]), [])[:20]: starts.add(max(i - k, 0))
+    best = (0, [])
+    for st in starts:
+        w = pt[st:st + int(len(qt) * 1.3) + 4]; sm = difflib.SequenceMatcher(None, qt, w, autojunk=False)
+        hit = set()
+        for m in sm.get_matching_blocks(): hit.update(range(m.a, m.a + m.size))
+        cov = len(hit) / len(qt)
+        if cov > best[0]: best = (cov, [qt[i] for i in range(len(qt)) if i not in hit])
+    return best
 
 def verify(P, data):
     n_ok = 0
@@ -103,15 +182,23 @@ def verify(P, data):
         if s.get('demo'): continue
         r = {'date': datetime.date.today().isoformat()}
         try:
-            text, kind = fetch(s['url'])
+            text, kind, info = fetch(s['url'])
             if text is None: r.update(ok=False, note='PDF: could not read its text here (install pypdf: pip install pypdf in the kit env) , or it is scanned: open it, confirm the figure by hand, then set manual=true and write manual_note')
             else:
-                page = norm(text); q, fig = norm(s['quote']), norm(s['figure'])
-                sp, sq, sf = squash(text), squash(s['quote']), squash(s['figure'])
-                if q and q in page and fig in q: r.update(ok=True, note='quote and figure found on the page')
-                elif sq and sq in sp and sf in sq: r.update(ok=True, note='quote and figure found on the page (ignoring symbols/spacing/hyphens)')
-                elif q and q in page: r.update(ok=False, note='quote found but it does not contain the figure')
-                else: r.update(ok=False, note='quote NOT found on the page (page changed, paywall, or the quote is not exact)')
+                q, fig = norm(s['quote']), norm(s['figure']); sq, sf = squash(s['quote']), squash(s['figure'])
+                views = info.get('views') or [text]; hit = None
+                for n, v in enumerate(views):
+                    page = norm(v)
+                    if q and q in page and fig in q: hit = ('quote and figure found on the page' + (' (reference numbers ignored)' if n else ''), True); break
+                    if sq and sq in squash(v) and sf in sq: hit = ('quote and figure found on the page (ignoring symbols/spacing/hyphens' + (', reference numbers' if n else '') + ')', True); break
+                if hit: r.update(ok=True, note=hit[0])
+                elif any(q and q in norm(v) for v in views): r.update(ok=False, note='quote found but it does not contain the figure')
+                else:
+                    cov, missing = near_match(norm(views[1] if len(views) > 1 else views[0]), q)
+                    if cov >= 0.85: r.update(ok=False, near=round(cov, 2), note=(f'quote is {cov:.0%} on the page: these quote words are NOT there: ' + ' '.join(missing[:10]) if missing else 'every quote word is on the page, but the page has extra words inside the sentence (or the order differs)') + ' | copy the sentence again from the page (or confirm by hand: manual=true + manual_note)')
+                    else: r.update(ok=False, note='quote NOT found on the page (page changed, paywall, or the quote is not exact)')
+                    if info.get('chars', 0) < 3000: r['note'] += f' | the page text is only {info.get("chars", 0)} characters: probably a bot check, paywall or JavaScript page'
+                if info.get('via') == 'chrome': r['note'] += ' · read with headless Chrome (a plain request was refused or empty)'
                 if r['ok'] and PDF_UNKNOWN['codes'] and re.search(r'[=<>∼~±≈≤≥+×−]', s['quote']): r['note'] += ' · NOTE: this PDF has symbol(s) that could not be read (' + ', '.join(sorted(PDF_UNKNOWN['codes'])) + '): look at the symbol next to the figure in the PDF by eye'
                 if r['ok'] and TLS_FALLBACK['used']: r['note'] += ' · NOTE: the site\'s TLS certificate chain could not be verified on this computer; content matched anyway'
         except Exception as e: r.update(ok=False, note=f'could not open the link: {type(e).__name__} {str(e)[:80]}')
@@ -136,7 +223,8 @@ def check(P, online=False):
             if not s: errs.append(f'line {i}: unknown source id "{sid}"'); continue
             used.setdefault(sid, i)
             two = norm(texts[i] + ' ' + (texts[i - 1] if i else ''))
-            if norm(s.get('say', '')) not in two: errs.append(f'line {i}: the source «{s.get("say")}» is not named aloud in this line or the one before it')
+            names = s.get('say') if isinstance(s.get('say'), list) else [s.get('say', '')]      # `say` may list every wording the narrator uses
+            if not any(norm(n) and norm(n) in two for n in names): errs.append(f'line {i}: the source «{" / ".join(map(str, names))}» is not named aloud in this line or the one before it (add the wording you used to "say": it can be a list)')
             # the figure said in the line must be in the quote
         if l.get('nosrc') and not str(l['nosrc']).strip(): errs.append(f'line {i}: empty "nosrc"')
     for sid, i in used.items():
@@ -169,7 +257,7 @@ def check(P, online=False):
 def init(P):
     f = P / 'sources.json'
     if f.exists(): print('sources.json already exists'); return
-    f.write_text(json.dumps({'sources': [{'id': 's1', 'figure': '54%', 'claim': 'what the figure says, in one sentence', 'what_fa': 'فراتحلیل', 'say': 'how the narrator says the name', 'show': 'name as shown on the card', 'who': 'authors / organisation (full)', 'year': 2006, 'url': 'https://...', 'quote': 'exact text copied from the page that contains the figure', 'manual': False, 'manual_note': ''}]}, ensure_ascii=False, indent=2), encoding='utf-8'); print('created', f)
+    f.write_text(json.dumps({'sources': [{'id': 's1', 'figure': '54%', 'claim': 'what the figure says, in one sentence', 'what_fa': 'فراتحلیل', 'say': ['how the narrator says the name', 'another wording he/she uses'], 'show': 'name as shown on the card', 'who': 'authors / organisation (full)', 'year': 2006, 'url': 'https://...', 'quote': 'exact text copied from the page that contains the figure', 'manual': False, 'manual_note': ''}]}, ensure_ascii=False, indent=2), encoding='utf-8'); print('created', f)
 
 def describe(P):
     data = load(P) or {'sources': []}; S = json.loads((P / 'script.json').read_text(encoding='utf-8')); used = [sid for l in S['lines'] for sid in l.get('src', [])]

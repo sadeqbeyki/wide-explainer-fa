@@ -11,6 +11,7 @@ Node 22+, ffmpeg, Chrome or Edge, Python 3.10+. The multilingual Whisper timing 
 
 ## Quick start
 ```bash
+node scripts/wide.mjs doctor     # what is installed, and how to install what is missing
 node scripts/wide.mjs setup      # one time
 node scripts/wide.mjs selftest   # must print: SELFTEST PASSED
 node scripts/wide.mjs styles     # the installed styles, with previews
@@ -25,7 +26,7 @@ Then ask Claude for a video. It asks for your channel details the first time, le
 | `graphite-sky` | neutral graphite, sky-blue accent, geometric type | news, economy, business |
 | `plum-lavender` | plum night, lavender accent | psychology, philosophy, history, culture |
 
-All styles share one engine, so every scene recipe, caption rule and library element works in each of them. The three newer styles are checked numerically and by running the drawing code; render their style sheet once with `node scripts/wide.mjs preview <id>` before first use (see `references/known-issues.md`, row 37).
+All styles share one engine, so every scene recipe, caption rule and library element works in each of them. The three newer styles have rendered style sheets and passed contrast checks, but no full video with a real voice yet (`references/known-issues.md`, row 37).
 
 **Make or add a style:** copy a folder in `styles/`, change `theme.js` (palette, chapter tints, fonts from the bundled ones, backgrounds, logo kind) and `style.json`, then run `node scripts/wide.mjs styles --check` (validates tokens and WCAG contrast).
 

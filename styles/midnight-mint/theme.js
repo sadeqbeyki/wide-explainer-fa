@@ -8,7 +8,7 @@ export const THEME = {
   light: {"fog": "#0C222B", "mist": "#4D6B66", "amber": "#0A7154", "amberD": "#157A5C", "aqua": "#1B6597", "rose": "#AD3F29", "ok": "#3F7F3C"},
   FONT: {"cap": "700 {s}px Shabnam", "body": "400 {s}px Shabnam", "num": "900 {s}px Vazirmatn", "note": "300 {s}px SGKara", "lat": "700 {s}px Vazirmatn"},
   fontsToLoad: ["700 100px Shabnam", "400 100px Shabnam", "900 100px Vazirmatn", "300 100px SGKara", "700 100px Vazirmatn"],
-  bg: { nightTop: "#0B2029", deep: "#030C10", deepRGB: "3,12,16", lightTop: "#F1F6F3", lightBottom: "#DCE7E1", coverLight: "#E6EEE9", glow: "63,224,176", glowA: [0.16, 0.22] },
+  bg: { nightTop: "#0B2029", deep: "#030C10", deepRGB: "3,12,16", glassRGB: "4,14,19", mistSoftRGB: "130,170,165", lightTop: "#F1F6F3", lightBottom: "#DCE7E1", coverLight: "#E6EEE9", glow: "63,224,176", glowA: [0.16, 0.22] },
   sheet: {
     titleShift: 80,
     swatches: [["night", "شب"], ["navy", "سرمه‌ای-سبز"], ["slate", "مه تیره"], ["mist", "مه روشن"], ["fog", "سفید مه"], ["amber", "نعنایی — تأکید"], ["amberD", "نعنای تیره"], ["brick", "آجری — فقط سرنخ و ردّ"], ["aqua", "آبی آسمانی"], ["rose", "مرجانی"], ["paper", "کاغذ"], ["cream", "کرم"]],

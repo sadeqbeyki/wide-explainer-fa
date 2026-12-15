@@ -19,8 +19,8 @@
     "Shabnam",
     "Vazirmatn"
   ],
-  "preview": "palette.png",
-  "rendered_preview": false,
+  "preview": "style-sheet.png",
+  "rendered_preview": true,
   "contrast": {
     "method": "WCAG 2.x ratio, computed from theme.js colours",
     "accent_on_night": 8.4,
@@ -30,5 +30,6 @@
   "license": "MIT (code); fonts SIL OFL 1.1",
   "author": "<YOUR NAME>",
   "version": "1.0.0",
-  "engine": ">=0.3.0"
+  "engine": ">=0.3.0",
+  "rendered_with": "Chrome for Testing 158 (Linux), style sheet only"
 }

@@ -1,11 +1,11 @@
 // A schematic grid with three markers: where an object really was (study), where the person put it the second time (T2) and the third time (T3).
 // Shows that the third answer lands near the second one. Illustrative, not to scale. stage: 0 grid, 1 +study, 2 +T2, 3 +T3, 4 +distances.
 import { ctx, clamp, eo, TAU } from '../core/lib.js';
-import { T, glow, halo, text, fade, pop } from '../core/world.js';
+import { T, glow, halo, text, fade, pop, RGB } from '../core/world.js';
 
 export function driftGrid(cx, cy, w, h, lt, st = {}) {
   const x0 = cx - w / 2, y0 = cy - h / 2, k0 = eo(clamp(lt / 0.8));
-  ctx.save(); ctx.globalAlpha = 0.5 * k0; ctx.strokeStyle = 'rgba(169,188,198,.45)'; ctx.lineWidth = 1.5;
+  ctx.save(); ctx.globalAlpha = 0.5 * k0; ctx.strokeStyle = `rgba(${RGB.mist},.45)`; ctx.lineWidth = 1.5;
   for (let i = 0; i <= 8; i++) { ctx.beginPath(); ctx.moveTo(x0 + (w * i) / 8, y0); ctx.lineTo(x0 + (w * i) / 8, y0 + h); ctx.stroke(); }
   for (let j = 0; j <= 5; j++) { ctx.beginPath(); ctx.moveTo(x0, y0 + (h * j) / 5); ctx.lineTo(x0 + w, y0 + (h * j) / 5); ctx.stroke(); }
   ctx.restore();

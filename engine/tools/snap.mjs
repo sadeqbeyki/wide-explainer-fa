@@ -16,6 +16,6 @@ let id = 0; const pend = new Map(); ws.onmessage = (e) => { const m = JSON.parse
 const send = (method, params = {}) => new Promise((res) => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, returnByValue: true })).result?.value;
 let ok = false; for (let i = 0; i < 300; i++) { if ((await ev('document.title')) === 'done') { ok = true; break; } await sleep(100); }
-if (!ok) console.error('page did not finish: ' + (await ev('document.title')));
+if (!ok) { console.error('page did not finish: ' + (await ev('document.title')) + '  (a script error: open the page with tools/capture.mjs check to see it)'); process.exitCode = 1; }
 const data = await ev("document.getElementById('cv').toDataURL('image/png')"); fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, Buffer.from(data.split(',')[1], 'base64')); console.log(out);
 try { ws.close(); } catch {} chrome.kill('SIGKILL'); srv.close(); process.exit(0);

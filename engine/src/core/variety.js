@@ -9,7 +9,7 @@
 //   7. layout()           anchor sets for 16:9 (right-to-left reading: the first item sits on the RIGHT)
 import { ctx, W, H, Z, RES, clamp, lerp, seg, eo, eio, eob, TAU, isRTL } from './lib.js';
 import { THEME } from '../theme.js';
-import { T, TINTS, glow, text, tag, pop, fade, font, art, bg, bgBase, mistLayer, mistWipe, lc } from './world.js';
+import { T, TINTS, glow, text, tag, pop, fade, font, art, bg, bgBase, mistLayer, mistWipe, lc, RGB } from './world.js';
 
 // ───────────── 1. seeded no-repeat picker ─────────────
 export const ICONS = ['scales', 'book', 'clock', 'lock', 'key', 'chain', 'megaphone', 'flag', 'bulb', 'hourglass', 'mask', 'building', 'compass', 'dice', 'scroll', 'crowd', 'wall', 'ladder', 'bridge', 'handshake', 'phone', 'chart', 'shield', 'map'];
@@ -48,7 +48,7 @@ function texture(kind, light) {
   const k = kind + light; if (TEX[k]) return TEX[k]; const c = mkc(W, H), g = c.getContext('2d'); const ink = light ? '20,26,51' : '232,238,240';
   g.lineWidth = 2; g.strokeStyle = `rgba(${ink},.085)`; g.fillStyle = `rgba(${ink},.10)`;
   if (kind === 'graph') { for (let x = 0; x <= W; x += 96) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y <= H; y += 96) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } }
-  if (kind === 'rules') { g.strokeStyle = `rgba(${ink},.07)`; for (let y = 120; y < H; y += 84) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } g.strokeStyle = 'rgba(182,64,46,.18)'; g.beginPath(); g.moveTo(W - 150, 0); g.lineTo(W - 150, H); g.stroke(); }
+  if (kind === 'rules') { g.strokeStyle = `rgba(${ink},.07)`; for (let y = 120; y < H; y += 84) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } g.strokeStyle = `rgba(${RGB.brick},.18)`; g.beginPath(); g.moveTo(W - 150, 0); g.lineTo(W - 150, H); g.stroke(); }
   if (kind === 'dots') { for (let x = 45; x < W; x += 90) for (let y = 45; y < H; y += 90) { g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); } }
   if (kind === 'contour') { g.strokeStyle = `rgba(${ink},.07)`; for (let i = 1; i < 16; i++) { g.beginPath(); for (let a = 0; a <= TAU + 0.05; a += 0.08) { const rr_ = i * 64 * (1 + 0.12 * Math.sin(a * 3 + i * 0.7) + 0.06 * Math.sin(a * 5 - i)); const x = W * 0.62 + Math.cos(a) * rr_ * 1.15, y = H * 0.42 + Math.sin(a) * rr_ * 1.35; a ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } }
   if (kind === 'blueprint') { g.strokeStyle = `rgba(${ink},.05)`; for (let i = -H; i < W; i += 70) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + H, H); g.stroke(); } g.strokeStyle = `rgba(${ink},.18)`; g.lineWidth = 3; for (const [x, y, a, b] of [[60, 60, 1, 1], [W - 60, 60, -1, 1], [60, H - 60, 1, -1], [W - 60, H - 60, -1, -1]]) { g.beginPath(); g.moveTo(x, y + b * 70); g.lineTo(x, y); g.lineTo(x + a * 70, y); g.stroke(); } }
@@ -60,7 +60,7 @@ export function backdrop(t, light = false, prof = null, tint = null) {
   const key = `${light}|${tint}|${prof ? prof.texture + prof.pool.join(',') : ''}`;
   if (!BD[key]) {
     const c = mkc(W, H), g = c.getContext('2d'); g.drawImage(bgBase(light, tint), 0, 0);
-    if (prof) { if (prof.texture !== 'plain') g.drawImage(texture(prof.texture, light), 0, 0); const [px, py] = prof.pool; if (px !== 0.82 || py !== 0.1) { const gr = g.createRadialGradient(px * W, py * H, 0, px * W, py * H, W * 0.55); gr.addColorStop(0, light ? 'rgba(242,179,61,.20)' : 'rgba(242,179,61,.13)'); gr.addColorStop(1, 'rgba(242,179,61,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }
+    if (prof) { if (prof.texture !== 'plain') g.drawImage(texture(prof.texture, light), 0, 0); const [px, py] = prof.pool; if (px !== 0.82 || py !== 0.1) { const gr = g.createRadialGradient(px * W, py * H, 0, px * W, py * H, W * 0.55); gr.addColorStop(0, light ? `rgba(${RGB.amber},.20)` : `rgba(${RGB.amber},.13)`); gr.addColorStop(1, `rgba(${RGB.amber},0)`); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }
     BD[key] = c;
   }
   ctx.save(); ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.drawImage(BD[key], 0, 0); mistLayer(t, light); ctx.restore();   // the backdrop ignores the shot's push-in: no per-frame resampling, and the fog stays still behind the moving figures
@@ -124,7 +124,7 @@ export function doodle(kind, x, y, s = 1, p = 1, col = T.amber) {
     else if (kind === 'bracket') A(p, P(() => { ctx.moveTo(-30, -110); ctx.quadraticCurveTo(-70, -110, -70, -70); ctx.lineTo(-70, -16); ctx.quadraticCurveTo(-70, 0, -90, 0); ctx.quadraticCurveTo(-70, 0, -70, 16); ctx.lineTo(-70, 70); ctx.quadraticCurveTo(-70, 110, -30, 110); }), col, 5, 420);
     else if (kind === 'burst') for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, r0 = 40 + (i % 2) * 8, r1 = 82 + (i % 2) * 24; glow(P(() => { ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); }), col, 4, clamp(p * 1.4 - (i % 3) * 0.1), 80); }
     else if (kind === 'sparks') for (const [dx, dy, k] of [[-50, 20, 1], [30, -40, 0.7], [70, 40, 0.5]]) A(clamp(p * 1.3 - (k < 1 ? 0.2 : 0)), P(() => { ctx.save(); ctx.translate(dx, dy); ctx.scale(k, k); ctx.moveTo(0, -34); ctx.quadraticCurveTo(0, 0, 34, 0); ctx.quadraticCurveTo(0, 0, 0, 34); ctx.quadraticCurveTo(0, 0, -34, 0); ctx.quadraticCurveTo(0, 0, 0, -34); ctx.restore(); }), col, 4, 240);
-    else if (kind === 'tape') { ctx.save(); ctx.rotate(-0.12); ctx.globalAlpha = 0.85 * p; ctx.fillStyle = 'rgba(233,223,200,.55)'; ctx.beginPath(); ctx.moveTo(-90, -26); for (let i = 0; i <= 6; i++) ctx.lineTo(-90 + (i % 2) * 6, -26 + i * 8.7); ctx.lineTo(90, 26); for (let i = 6; i >= 0; i--) ctx.lineTo(90 - (i % 2) * 6, 26 - i * 8.7); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    else if (kind === 'tape') { ctx.save(); ctx.rotate(-0.12); ctx.globalAlpha = 0.85 * p; ctx.fillStyle = `rgba(${RGB.paper},.55)`; ctx.beginPath(); ctx.moveTo(-90, -26); for (let i = 0; i <= 6; i++) ctx.lineTo(-90 + (i % 2) * 6, -26 + i * 8.7); ctx.lineTo(90, 26); for (let i = 6; i >= 0; i--) ctx.lineTo(90 - (i % 2) * 6, 26 - i * 8.7); ctx.closePath(); ctx.fill(); ctx.restore(); }
     else if (kind === 'clip') A(p, P(() => { ctx.moveTo(-20, -100); ctx.lineTo(-20, 70); ctx.arc(0, 70, 20, Math.PI, 0, true); ctx.lineTo(20, -70); ctx.arc(0, -70, 40, 0, Math.PI, true); ctx.lineTo(-40, 76); }), T.mist, 5, 700);
     else if (kind === 'ring') { ctx.save(); ctx.globalAlpha = 0.5 * p; ctx.strokeStyle = T.amberD; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(0, 0, 66, 0.3, TAU - 0.5); ctx.stroke(); ctx.globalAlpha = 0.22 * p; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(2, 2, 74, 0, TAU - 1); ctx.stroke(); ctx.restore(); }
     else if (kind === 'check') A(p, P(() => { ctx.moveTo(-60, 4); ctx.lineTo(-20, 48); ctx.lineTo(70, -56); }), T.ok || col, 9, 240);
@@ -148,7 +148,7 @@ export function lineChart(x, y, w, h, vals, p = 1, o = {}) {
   const mn = o.min ?? Math.min(...vals), mx = o.max ?? Math.max(...vals), col = o.col || T.amber;
   const pts = vals.map((v, i) => [x + (i / (vals.length - 1)) * w, y + h - ((v - mn) / (mx - mn || 1)) * h]);
   A(clamp(p * 3), P(() => { ctx.moveTo(x, y - 20); ctx.lineTo(x, y + h); ctx.lineTo(x + w + 20, y + h); }), T.fog, 3, 1400);
-  if (o.grid !== false) { ctx.save(); ctx.strokeStyle = 'rgba(232,238,240,.14)'; ctx.setLineDash([10, 14]); ctx.lineWidth = 2; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x, y + (h * i) / 4); ctx.lineTo(x + w, y + (h * i) / 4); ctx.stroke(); } ctx.restore(); }
+  if (o.grid !== false) { ctx.save(); ctx.strokeStyle = `rgba(${RGB.fog},.14)`; ctx.setLineDash([10, 14]); ctx.lineWidth = 2; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x, y + (h * i) / 4); ctx.lineTo(x + w, y + (h * i) / 4); ctx.stroke(); } ctx.restore(); }
   const q = clamp((p - 0.15) / 0.85); if (q > 0) { const [ex, ey, ei] = at(pts, q); const part = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i <= ei; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.lineTo(ex, ey); };
     ctx.save(); ctx.globalAlpha = 0.12; ctx.fillStyle = col; part(); ctx.lineTo(ex, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); ctx.restore(); glow(part, col, 6, 1, 1, 1);
     ctx.save(); ctx.fillStyle = T.fog; ctx.beginPath(); ctx.arc(ex, ey, 11, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.3; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ex, ey, 26, 0, TAU); ctx.fill(); ctx.restore();
@@ -157,7 +157,7 @@ export function lineChart(x, y, w, h, vals, p = 1, o = {}) {
 }
 /** a donut: fraction frac (0..1) of a ring, big number in the middle */
 export function donut(x, y, r, frac, p = 1, col = T.amber, label = '') {
-  A(clamp(p * 3), P(() => ctx.arc(x, y, r, 0, TAU)), 'rgba(169,188,198,.35)', 3, r * 7);
+  A(clamp(p * 3), P(() => ctx.arc(x, y, r, 0, TAU)), `rgba(${RGB.mist},.35)`, 3, r * 7);
   const q = eo(clamp(p)) * frac; if (q > 0) glow(P(() => ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + q * TAU)), col, 14, 1, 1);
   text(`${Math.round(q * 100)}%`, x, y - 6, r * 0.62, { f: 'num', col, glow: true }); if (label) tag(label, x, y + r + 70, 38, 'dark', clamp(p * 2));
 }
@@ -170,9 +170,9 @@ export function shareBar(x, y, w, h, parts, p = 1) {
 export function network(cx, cy, R, n, p = 1, t = 0, o = {}) {
   const pts = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 0.5 + Math.sin(i * 12.9) * 0.25, rr_ = R * (0.45 + 0.55 * Math.abs(Math.sin(i * 7.3 + 1))); pts.push([cx + Math.cos(a) * rr_, cy + Math.sin(a) * rr_ * 0.9]); } if (o.hub != null) pts[o.hub] = [cx, cy];
   const E = []; for (let i = 0; i < n; i++) { E.push([i, (i + 1) % n]); if (i % 3 === 0) E.push([i, (i + 3) % n]); if (o.hub != null && i !== o.hub && i % 2 === 0) E.push([o.hub, i]); }
-  E.forEach(([a, b], k) => { const q = clamp(p * 2.2 - k * 0.07); if (q > 0) glow(P(() => { ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b][0], pts[b][1]); }), 'rgba(169,188,198,.7)', 2.5, q, 600); });
+  E.forEach(([a, b], k) => { const q = clamp(p * 2.2 - k * 0.07); if (q > 0) glow(P(() => { ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b][0], pts[b][1]); }), `rgba(${RGB.mist},.7)`, 2.5, q, 600); });
   const pk = Math.floor(t * 1.5) % E.length, pq = (t * 1.5) % 1; if (p > 0.8) { const [a, b] = E[pk]; ctx.save(); ctx.fillStyle = T.amber; ctx.beginPath(); ctx.arc(lerp(pts[a][0], pts[b][0], pq), lerp(pts[a][1], pts[b][1], pq), 9, 0, TAU); ctx.fill(); ctx.restore(); }
-  pts.forEach(([x, y], i) => { const k = pop(p, 0.1 + i * 0.05, 0.3), hub = i === o.hub; if (k > 0) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.fillStyle = 'rgba(8,12,26,.9)'; ctx.beginPath(); ctx.arc(0, 0, hub ? 34 : 20, 0, TAU); ctx.fill(); ctx.restore(); glow(P(() => ctx.arc(x, y, (hub ? 34 : 20) * k, 0, TAU)), hub ? T.amber : T.fog, hub ? 5 : 3, 1, 1); if (o.labels && o.labels[i]) tag(o.labels[i], x, y + (hub ? 78 : 56), 32, 'dark', k); } });
+  pts.forEach(([x, y], i) => { const k = pop(p, 0.1 + i * 0.05, 0.3), hub = i === o.hub; if (k > 0) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.fillStyle = `rgba(${RGB.glass},.9)`; ctx.beginPath(); ctx.arc(0, 0, hub ? 34 : 20, 0, TAU); ctx.fill(); ctx.restore(); glow(P(() => ctx.arc(x, y, (hub ? 34 : 20) * k, 0, TAU)), hub ? T.amber : T.fog, hub ? 5 : 3, 1, 1); if (o.labels && o.labels[i]) tag(o.labels[i], x, y + (hub ? 78 : 56), 32, 'dark', k); } });
 }
 /** a horizontal timeline. events: [{ at: 0..1, label, year, hot }] alternating above and below */
 export function timeline(x, y, w, events, p = 1) {
@@ -183,28 +183,28 @@ export function timeline(x, y, w, events, p = 1) {
 export function ledger(x, y, w, rows, p = 1, o = {}) {
   const rh = o.rh || 96; if (o.head) { text(o.head[0], x + w / 4, y - rh * 0.9, 38, { f: 'cap', col: T.mist }); text(o.head[1], x - w / 4, y - rh * 0.9, 38, { f: 'cap', col: T.mist }); }
   A(clamp(p * 4), P(() => { ctx.moveTo(x - w / 2, y - rh / 2); ctx.lineTo(x + w / 2, y - rh / 2); ctx.moveTo(x, y - rh / 2 - 30); ctx.lineTo(x, y + rows.length * rh - rh / 2); }), T.fog, 3, w * 1.4);
-  rows.forEach((r, i) => { const yy = y + i * rh + rh / 2 - rh / 2 + 0, k = fade(p, 0.25 + i * 0.14, 0.3); if (k <= 0) return; A(k, P(() => { ctx.moveTo(x - w / 2, yy + rh / 2); ctx.lineTo(x + w / 2, yy + rh / 2); }), 'rgba(169,188,198,.45)', 2, w * 1.1); ctx.save(); ctx.globalAlpha = k; text(String(r.a), x + w / 4, yy, 44, { f: isRTL(r.a) ? 'body' : 'num', col: T.fog }); text(String(r.b), x - w / 4, yy, 44, { f: isRTL(r.b) ? 'body' : 'num', col: r.hot ? T.amber : T.fog, glow: !!r.hot }); ctx.restore(); });
+  rows.forEach((r, i) => { const yy = y + i * rh + rh / 2 - rh / 2 + 0, k = fade(p, 0.25 + i * 0.14, 0.3); if (k <= 0) return; A(k, P(() => { ctx.moveTo(x - w / 2, yy + rh / 2); ctx.lineTo(x + w / 2, yy + rh / 2); }), `rgba(${RGB.mist},.45)`, 2, w * 1.1); ctx.save(); ctx.globalAlpha = k; text(String(r.a), x + w / 4, yy, 44, { f: isRTL(r.a) ? 'body' : 'num', col: T.fog }); text(String(r.b), x - w / 4, yy, 44, { f: isRTL(r.b) ? 'body' : 'num', col: r.hot ? T.amber : T.fog, glow: !!r.hot }); ctx.restore(); });
 }
 /** a centre with items orbiting on a ring. items: labels; t = time */
 export function orbit(cx, cy, r, items, t = 0, p = 1, center = '') {
-  A(clamp(p * 2), P(() => ctx.arc(cx, cy, r, 0, TAU)), 'rgba(169,188,198,.4)', 2.5, r * 7); A(clamp(p * 2), P(() => ctx.arc(cx, cy, 70, 0, TAU)), T.amber, 5, 500); if (center) text(center, cx, cy, 36, { f: 'cap', col: T.amber, sc: pop(p, 0.2) });
+  A(clamp(p * 2), P(() => ctx.arc(cx, cy, r, 0, TAU)), `rgba(${RGB.mist},.4)`, 2.5, r * 7); A(clamp(p * 2), P(() => ctx.arc(cx, cy, 70, 0, TAU)), T.amber, 5, 500); if (center) text(center, cx, cy, 36, { f: 'cap', col: T.amber, sc: pop(p, 0.2) });
   items.forEach((s, i) => { const a = (i / items.length) * TAU + t * 0.35 - Math.PI / 2, k = pop(p, 0.2 + i * 0.12, 0.35); tag(s, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 38, i === 0 ? 'amber' : 'dark', k); });
 }
 /** two overlapping circles; the overlap lights up. labels: [left, right, overlap] */
 export function venn(cx, cy, r, p = 1, labels = []) {
-  const d = r * 0.62 * eo(clamp(p * 1.4)); ctx.save(); ctx.beginPath(); ctx.arc(cx - d, cy, r, 0, TAU); ctx.clip(); ctx.beginPath(); ctx.arc(cx + d, cy, r, 0, TAU); ctx.fillStyle = 'rgba(242,179,61,.22)'; ctx.fill(); ctx.restore();
+  const d = r * 0.62 * eo(clamp(p * 1.4)); ctx.save(); ctx.beginPath(); ctx.arc(cx - d, cy, r, 0, TAU); ctx.clip(); ctx.beginPath(); ctx.arc(cx + d, cy, r, 0, TAU); ctx.fillStyle = `rgba(${RGB.amber},.22)`; ctx.fill(); ctx.restore();
   A(clamp(p * 2), P(() => ctx.arc(cx - d, cy, r, 0, TAU)), T.fog, 4.5, r * 7); A(clamp(p * 2), P(() => ctx.arc(cx + d, cy, r, 0, TAU)), T.amber, 4.5, r * 7);
   if (labels[0]) tag(labels[0], cx - d - r * 0.55, cy - r - 60, 40, 'dark', pop(p, 0.5)); if (labels[1]) tag(labels[1], cx + d + r * 0.55, cy - r - 60, 40, 'dark', pop(p, 0.6)); if (labels[2]) tag(labels[2], cx, cy, 42, 'amber', pop(p, 0.8));
 }
 /** a pyramid with n levels (top to bottom labels) */
 export function pyramid(cx, cy, w, h, labels, p = 1) {
   A(clamp(p * 2), P(() => { ctx.moveTo(cx, cy - h / 2); ctx.lineTo(cx + w / 2, cy + h / 2); ctx.lineTo(cx - w / 2, cy + h / 2); ctx.closePath(); }), T.fog, 4.5, w * 3);
-  labels.forEach((l, i) => { const k = labels.length, yy = cy - h / 2 + ((i + 1) / k) * h, ww = ((i + 1) / k) * w; if (i < k - 1) A(fade(p, 0.2 + i * 0.1, 0.4), P(() => { ctx.moveTo(cx - ww / 2, yy); ctx.lineTo(cx + ww / 2, yy); }), 'rgba(232,238,240,.6)', 3, w); text(l, cx, yy - h / (2 * k) + (i === 0 ? 34 : 0), i === 0 ? 34 : 40, { f: 'cap', col: i === 0 ? T.amber : T.fog, sc: pop(p, 0.3 + i * 0.12, 0.3) }); });
+  labels.forEach((l, i) => { const k = labels.length, yy = cy - h / 2 + ((i + 1) / k) * h, ww = ((i + 1) / k) * w; if (i < k - 1) A(fade(p, 0.2 + i * 0.1, 0.4), P(() => { ctx.moveTo(cx - ww / 2, yy); ctx.lineTo(cx + ww / 2, yy); }), `rgba(${RGB.fog},.6)`, 3, w); text(l, cx, yy - h / (2 * k) + (i === 0 ? 34 : 0), i === 0 ? 34 : 40, { f: 'cap', col: i === 0 ? T.amber : T.fog, sc: pop(p, 0.3 + i * 0.12, 0.3) }); });
 }
 /** an arrow from a to b with particles flowing along it (flow of money / people / ideas) */
 export function flow(a, b, p = 1, t = 0, col = T.amber, n = 6) {
   const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 - 90; const pt = (u) => [(1 - u) * (1 - u) * a[0] + 2 * (1 - u) * u * mx + u * u * b[0], (1 - u) * (1 - u) * a[1] + 2 * (1 - u) * u * my + u * u * b[1]];
-  glow(P(() => { ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(mx, my, b[0], b[1]); }), 'rgba(169,188,198,.55)', 3, p, 1500); if (p < 0.9) return;
+  glow(P(() => { ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(mx, my, b[0], b[1]); }), `rgba(${RGB.mist},.55)`, 3, p, 1500); if (p < 0.9) return;
   ctx.save(); ctx.fillStyle = col; for (let i = 0; i < n; i++) { const u = (t * 0.45 + i / n) % 1, [x, y] = pt(u); ctx.globalAlpha = Math.sin(u * Math.PI); ctx.beginPath(); ctx.arc(x, y, 10, 0, TAU); ctx.fill(); } ctx.restore();
   const [hx, hy] = pt(0.96), [gx, gy] = pt(0.9), an = Math.atan2(hy - gy, hx - gx); glow(P(() => { ctx.moveTo(b[0] - Math.cos(an - 0.5) * 34, b[1] - Math.sin(an - 0.5) * 34); ctx.lineTo(b[0], b[1]); ctx.lineTo(b[0] - Math.cos(an + 0.5) * 34, b[1] - Math.sin(an + 0.5) * 34); }), col, 5, 1, 1);
 }
@@ -240,9 +240,17 @@ export function roll(v, x, y, size, p = 1, col = T.amber) {
 
 // ───────────── 7. layouts ─────────────
 /** anchor points (x, y) for n items inside the 16:9 content zone (y 110..850). Right-to-left reading: item 0 is on the RIGHT.
- *  kinds: row · split (2 columns, text right) · triad · diagonal · grid (2 columns) · stairs · ring · hero (one big centre item, rest around) */
+ *  kinds: row · split (2 columns, text right) · triad · diagonal · grid (2 columns) · stairs · ring · hero (one big centre item, rest around) ·
+ *  dots (ANY n, e.g. 58 or 120: square cells that fill a w x h box, options w, h, byColumn; the result has .cell, .cols, .rows) */
 export function layout(kind, n = 3, o = {}) {
   const cx = o.cx ?? Z.cx, cy = o.cy ?? Z.cy, sx = o.sx ?? 520, sy = o.sy ?? 200, out = [];
+  if (kind === 'dots') {   // many small items (people, trials, cues): the biggest square cells that fit n items in a w x h box; item 0 top-right, reading right to left. out.cell = the pitch to draw with
+    const w = o.w ?? 1500, h = o.h ?? 600; let best = { cell: 0, cols: 1 };
+    for (let cols = 1; cols <= n; cols++) { const cell = Math.min(w / cols, h / Math.ceil(n / cols)); if (cell > best.cell) best = { cell, cols }; }
+    const rows = Math.ceil(n / best.cols), x0 = cx + (best.cols * best.cell) / 2 - best.cell / 2, y0 = cy - (rows * best.cell) / 2 + best.cell / 2;
+    for (let i = 0; i < n; i++) out.push(o.byColumn ? [x0 - Math.floor(i / rows) * best.cell, y0 + (i % rows) * best.cell] : [x0 - (i % best.cols) * best.cell, y0 + Math.floor(i / best.cols) * best.cell]);
+    out.cell = best.cell; out.cols = best.cols; out.rows = rows; return out;
+  }
   for (let i = 0; i < n; i++) {
     const u = n === 1 ? 0.5 : i / (n - 1);
     if (kind === 'row') out.push([cx + sx - u * 2 * sx, cy]);

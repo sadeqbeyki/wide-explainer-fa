@@ -18,4 +18,4 @@ SGKara, Shabnam, Vazirmatn (all SIL OFL, bundled). Roles: `cap` captions and lab
 `dot` (top left, small, 70 % opacity, with the chapter marker under it).
 
 ## Status
-Contrast of every text/background pair was computed (WCAG) and passes; the style was composed into a project and its drawing code was run, but **no rendered frame has been looked at yet** (`references/known-issues.md`, row 37). Run `node scripts/wide.mjs preview midnight-mint` on a computer with Chrome and look at `style-sheet.png` before the first real video.
+Contrast of every text/background pair passes (WCAG, `node scripts/wide.mjs styles --check`). The style sheet (`style-sheet.png`) was rendered in headless Chrome and looked at; this found and fixed two engine bugs (fonts and a paper colour that were hard-coded). **Not yet done: a full video in this style with a real voice.** Report anything odd with the issue log (`node scripts/wide.mjs issue`).

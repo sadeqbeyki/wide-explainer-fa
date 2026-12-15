@@ -7,3 +7,6 @@ How an element gets here: during a video, when the topic needs a chart / shape /
 | barPair | src/library/barPair.js | two or three vertical bars counting up, one highlighted amber, to compare shares (e.g. 32% vs 14%) | cx, base, w, h, bars:[{v,label,sub,hot,faint}], p, {max, unit} | 2026-12-07 |
 | driftGrid | src/library/driftGrid.js | schematic grid: where an object really was vs where the person put it the second and third time | cx, cy, w, h, lt, {study, t2, t3, dist} (times when each appears) | 2026-12-07 |
 | versionCards | src/library/versionCards.js | a row of cards showing one phrase changing from version to version, with arrows | cx, cy, w, items:[{title,text,hot,t0}], lt, {h,size} | 2026-12-07 |
+
+## Layout helper for many items
+`layout('dots', n, {w, h, byColumn})` (in `variety.js`) gives the best square cell grid for ANY n (58, 120…) inside a w×h box; the result has `.cell`, `.cols`, `.rows`. Use it instead of `row`/`grid`, which are meant for a handful of items.

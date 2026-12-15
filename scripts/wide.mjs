@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Cross-platform command line for the skill (Windows PowerShell / macOS / Linux).
+//   node wide.mjs doctor [--json]            what is installed on this computer and the exact command / link to install what is missing (run this FIRST)
+//   node wide.mjs issue add "<problem>" --status "<status>" | issue list [--open]   the problem log (references/known-issues.md), written in UTF-8
 //   node wide.mjs setup                      one-time setup: checks Node 22+, ffmpeg, a browser; builds the Python env; downloads the Persian timing model
 //   node wide.mjs styles [--json|--check]    list the installed styles with previews (--check validates every theme: tokens + contrast)
 //   node wide.mjs new <n> --style <id> [--dir D]   start a video in the chosen style (D defaults to ~/wide-explainer-videos); with several styles --style is required
@@ -55,7 +57,7 @@ async function checkTheme(st) {
   for (const k of ['cap', 'body', 'num', 'note', 'lat']) if (!/\{s\}/.test(H.FONT?.[k] || '')) errs.push(`FONT.${k} must contain {s}`);
   if (!Array.isArray(H.fontsToLoad) || !H.fontsToLoad.length) errs.push('fontsToLoad is empty');
   for (const k of ['nightTop', 'deep', 'lightTop', 'lightBottom', 'coverLight']) if (!hex(H.bg?.[k])) errs.push(`bg.${k} missing`);
-  if (!/^\d+,\d+,\d+$/.test(H.bg?.glow || '') || !/^\d+,\d+,\d+$/.test(H.bg?.deepRGB || '') || !Array.isArray(H.bg?.glowA)) errs.push('bg.glow / bg.deepRGB must be "r,g,b" and bg.glowA [night, paper]');
+  if (!/^\d+,\d+,\d+$/.test(H.bg?.glow || '') || !/^\d+,\d+,\d+$/.test(H.bg?.deepRGB || '') || !/^\d+,\d+,\d+$/.test(H.bg?.glassRGB || '') || !/^\d+,\d+,\d+$/.test(H.bg?.mistSoftRGB || '') || !Array.isArray(H.bg?.glowA)) errs.push('bg.glow / deepRGB / glassRGB / mistSoftRGB must be "r,g,b" and bg.glowA [night, paper]');
   if (!['magnifier', 'dot', 'bar', 'none'].includes(H.mark)) errs.push('mark must be magnifier | dot | bar | none');
   if (!H.sheet?.swatches?.length || !H.sheet?.specimens?.length) errs.push('sheet.swatches / sheet.specimens missing');
   if (!errs.length) {
@@ -88,6 +90,7 @@ function newVideo(args) {
   const man = { ...st }; delete man.dir; fs.writeFileSync(path.join(dst, 'style.json'), JSON.stringify(man, null, 2));
   const ch = channel(), sj = path.join(dst, 'script.json'), sc = readJson(sj);                      // the channel's brand and call to action
   if (ch.brand) sc.brand = ch.brand; if (ch.cta) sc.cta = ch.cta; fs.writeFileSync(sj, JSON.stringify(sc, null, 2));
+  writeWrappers(dst);
   console.log(dst); console.log(`style: ${st.name} (${st.id})${ch.configured ? '' : '   NOTE: the channel is not configured yet (channel/channel.json): ask the person for the channel name first'}`);
   console.log(`Read ${path.join(st.dir, 'STYLE.md')} and ${path.join(SKILL, 'references', 'style-common.md')}, then rewrite script.json + src/shots.js`);
 }
@@ -119,7 +122,56 @@ function promote([proj, name, ...desc]) {
   fs.writeFileSync(lib, t.trimEnd() + `\n| ${name} | src/library/${name}.js | ${desc.join(' ')} | ${args} | ${new Date().toISOString().slice(0, 10)} |\n`);
   console.log(`saved ${name} into the shared element library (every style) and listed it in references/library.md`);
 }
+
+// ---- doctor: what is installed, and exactly how to install what is missing, for this operating system
+const OSK = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
+const REQS = [
+  { id: 'node', name: 'Node.js 22 or newer', required: true, check: () => (parseInt(process.versions.node, 10) >= 22 ? `v${process.versions.node}` : null), link: 'https://nodejs.org/en/download', install: { windows: 'winget install -e --id OpenJS.NodeJS.LTS', mac: 'brew install node', linux: "install the LTS from https://nodejs.org/en/download (a Node 22+ package of your distribution also works)" } },
+  { id: 'ffmpeg', name: 'ffmpeg and ffprobe', required: true, check: () => (has('ffmpeg', ['-version']) && has('ffprobe', ['-version']) ? 'ok' : null), link: 'https://ffmpeg.org/download.html', install: { windows: 'winget install -e --id Gyan.FFmpeg', mac: 'brew install ffmpeg', linux: 'sudo apt install ffmpeg' } },
+  { id: 'chrome', name: 'Google Chrome or Microsoft Edge', required: true, check: () => { const r = run(process.execPath, [path.join(SKILL, 'scripts', 'ensure_chrome.mjs')]); return r.status === 0 && r.stdout.trim() ? r.stdout.trim().split('\n').pop() : null; }, link: 'https://www.google.com/chrome/', install: { windows: 'winget install -e --id Google.Chrome', mac: 'brew install --cask google-chrome', linux: 'sudo apt install chromium   (or install Google Chrome from the link)' } },
+  { id: 'python', name: 'Python 3.10 or newer', required: true, check: () => { const q = findPython(); return q ? q.join(' ') : null; }, link: 'https://www.python.org/downloads/', install: { windows: 'winget install -e --id Python.Python.3.12', mac: 'brew install python@3.12', linux: 'sudo apt install python3 python3-venv python3-pip' } },
+  { id: 'git', name: 'Git (only needed to publish the skill or your projects)', required: false, check: () => (has('git') ? 'ok' : null), link: 'https://git-scm.com/downloads', install: { windows: 'winget install -e --id Git.Git', mac: 'brew install git', linux: 'sudo apt install git' } },
+];
+function doctor(args) {
+  const rows = REQS.map((r) => { const v = r.check(); return { id: r.id, name: r.name, required: r.required, ok: !!v, detail: v || '', install: r.install[OSK], link: r.link }; });
+  if (args.includes('--json')) { console.log(JSON.stringify({ os: OSK, items: rows }, null, 2)); process.exit(rows.some((r) => r.required && !r.ok) ? 1 : 0); }
+  console.log(`Computer: ${OSK}${OSK === 'windows' ? ' (run these commands in PowerShell)' : ''}\n`);
+  for (const r of rows) say(r.id, r.ok ? `ok  ${r.detail}` : (r.required ? 'MISSING' : 'missing (optional)') + `   ${r.name}`);
+  const miss = rows.filter((r) => !r.ok);
+  if (miss.length) {
+    console.log(`\nInstall what is missing${OSK === 'windows' ? ' (copy each line into PowerShell; needs winget, which comes with Windows 10/11)' : ''}:`);
+    for (const r of miss) console.log(`  ${r.install}\n      or download: ${r.link}`);
+    console.log(`\nThen CLOSE this window and open a NEW one (so the new programs are found), and run:  node scripts/wide.mjs doctor`);
+  } else console.log('\nEverything needed is installed. Next:  node scripts/wide.mjs setup   (builds the Python env, downloads the timing model)');
+  process.exit(rows.some((r) => r.required && !r.ok) ? 1 : 0);
+}
+
+// ---- issue log: one place for every problem met, written in UTF-8 (a PowerShell redirect would write the wrong encoding)
+function issue([sub, ...a]) {
+  const main = path.join(SKILL, 'references', 'known-issues.md'); let file = main, local = false;
+  try { fs.accessSync(main, fs.constants.W_OK); } catch { file = path.resolve('known-issues-local.md'); local = true; }
+  const rows = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter((l) => /^\| [A-Za-z]?\d+ \|/.test(l)) : []);
+  if (sub === 'list') { for (const l of [...rows(main), ...rows(path.resolve('known-issues-local.md'))]) if (!a.includes('--open') || /\*\*(open|partly)/i.test(l)) console.log(l.length > 230 ? l.slice(0, 227) + '...' : l); return; }
+  if (sub !== 'add') { console.error('usage: issue add "<what went wrong, how it showed, what was done>" --status "open | fixed | worked around: ..."   |   issue list [--open]'); process.exit(2); }
+  const si = a.indexOf('--status'), status = si >= 0 ? a[si + 1] : 'open', text = a.filter((x, i) => i !== si && i !== si + 1)[0];
+  if (!text) { console.error('write the problem as the first argument'); process.exit(2); }
+  const clean = (x) => String(x).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '/'), nums = rows(main).concat(rows(file)).map((l) => parseInt(l.match(/^\| [A-Za-z]?(\d+) \|/)[1], 10));
+  const n = (local ? 'L' : '') + (Math.max(0, ...nums) + 1), row = `| ${n} | ${clean(text)} | **${clean(status)}** (${new Date().toISOString().slice(0, 10)}) |`;
+  if (!fs.existsSync(file)) fs.writeFileSync(file, '# Known issues (local)\n\n| # | Issue | Status |\n|---|---|---|\n');
+  const cur = fs.readFileSync(file, 'utf8'); fs.writeFileSync(file, cur.replace(/\s*$/, '\n') + row + '\n', 'utf8');
+  console.log(`logged as ${n} in ${file}${local ? '\nNOTE: the skill folder is read-only here, so the entry went to this local file: give it to the skill owner to merge into references/known-issues.md' : ''}`);
+}
+
+// ---- wrappers written into every new project: .\wide.cmd or .\wide.ps1 or ./wide.sh runs this skill's command line from the project folder
+function writeWrappers(dst) {
+  const S = SKILL;
+  fs.writeFileSync(path.join(dst, 'wide.cmd'), `@echo off\r\nrem Runs the wide-explainer skill's command line from this project folder:  .\\wide.cmd <command> ...   (works even when PowerShell scripts are blocked)\r\nset "SKILL=%WIDE_SKILL%"\r\nif "%SKILL%"=="" set "SKILL=${S}"\r\nif not exist "%SKILL%\\scripts\\wide.mjs" (echo The skill folder was not found: %SKILL% & echo Set it with:  set WIDE_SKILL=C:\\path\\to\\wide-explainer-fa & exit /b 1)\r\nwhere node >nul 2>nul || (echo Node.js was not found. Install it:  winget install -e --id OpenJS.NodeJS.LTS  then open a NEW terminal & exit /b 1)\r\nnode "%SKILL%\\scripts\\wide.mjs" %*\r\nexit /b %ERRORLEVEL%\r\n`);
+  fs.writeFileSync(path.join(dst, 'wide.ps1'), `# Runs the wide-explainer skill's command line from this project folder:  .\\wide.ps1 <command> ...\n# If PowerShell says scripts are disabled, use  .\\wide.cmd  instead, or run once:  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned\n$skill = $env:WIDE_SKILL; if (-not $skill) { $skill = '${S.replace(/'/g, "''")}' }\n$cli = Join-Path $skill 'scripts/wide.mjs'\nif (-not (Test-Path $cli)) { Write-Host "The skill folder was not found: $skill" -ForegroundColor Red; Write-Host "Set it with:  $env:WIDE_SKILL = 'C:\\path\\to\\wide-explainer-fa'"; exit 1 }\nif (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host 'Node.js was not found. Install it:  winget install -e --id OpenJS.NodeJS.LTS  then open a NEW PowerShell window' -ForegroundColor Red; exit 1 }\n& node $cli @args\nexit $LASTEXITCODE\n`);
+  fs.writeFileSync(path.join(dst, 'wide.sh'), `#!/usr/bin/env sh\n# Runs the wide-explainer skill's command line from this project folder:  ./wide.sh <command> ...\nSKILL="\${WIDE_SKILL:-${S.replace(/"/g, '\\"')}}"\n[ -f "$SKILL/scripts/wide.mjs" ] || { echo "The skill folder was not found: $SKILL (set WIDE_SKILL=/path/to/wide-explainer-fa)"; exit 1; }\ncommand -v node >/dev/null 2>&1 || { echo "Node.js was not found: https://nodejs.org/en/download"; exit 1; }\nexec node "$SKILL/scripts/wide.mjs" "$@"\n`, { mode: 0o755 });
+}
 const [cmd, ...rest] = process.argv.slice(2);
-if (cmd === 'setup') setup(); else if (cmd === 'new') newVideo(rest); else if (cmd === 'styles') await stylesCmd(rest); else if (cmd === 'preview') preview(rest); else if (cmd === 'selftest') selftest(rest); else if (cmd === 'promote') promote(rest);
-else if (cmd === 'py') { const r = spawnSync(venvPy() || (findPython() || ['python'])[0], rest, { stdio: 'inherit', env: UTF }); process.exit(r.status ?? 1); }
+if (cmd === 'setup') setup(); else if (cmd === 'new') newVideo(rest); else if (cmd === 'styles') await stylesCmd(rest); else if (cmd === 'preview') preview(rest); else if (cmd === 'selftest') selftest(rest); else if (cmd === 'promote') promote(rest); else if (cmd === 'doctor') doctor(rest); else if (cmd === 'issue') issue(rest);
+else if (cmd === 'py') {   // the script may be given as a path, or by name: `py sources check .` finds scripts/sources.py (also engine/tools)
+  const [sc, ...ar] = rest, cand = sc && !sc.startsWith('-') ? [sc, path.join(SKILL, 'scripts', sc), path.join(SKILL, 'scripts', sc + '.py'), path.join(ENGINE, 'tools', sc), path.join(ENGINE, 'tools', sc + '.py')] : [];
+  const f = cand.find((q) => fs.existsSync(q) && fs.statSync(q).isFile()), r = spawnSync(venvPy() || (findPython() || ['python'])[0], f ? [f, ...ar] : rest, { stdio: 'inherit', env: UTF }); process.exit(r.status ?? 1); }
 else { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 8).join('\n').replace(/^\/\/ ?/gm, '')); process.exit(cmd ? 2 : 0); }

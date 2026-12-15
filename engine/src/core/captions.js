@@ -4,6 +4,7 @@
 // The FULL narration for viewers who need it goes to a separate subtitle file (scripts/srt.py -> .srt / .vtt), which YouTube shows as real captions.
 // script.json: "captions": "phrase" (default) | "off". Per line: "nocap": true hides captions for that line.
 import { ctx, Z, W, clamp, eo, isRTL } from './lib.js';
+import { RGB } from './world.js';
 import { THEME } from '../theme.js';
 import { T, lineWords, anchorChunks } from './timing.js';
 
@@ -30,13 +31,13 @@ export function drawCaption(t) {
   if (mode === 'off') return; if (END.s > 0 && t > T.dur - END.s) return;   // keep the end screen clean
   const c = caps.find((c) => t >= c.s && t < c.e); if (!c) return;
   const lt = t - c.s, size = CAP.size, RTL = c.words.some((w) => isRTL(w.txt)), a = eo(clamp(lt / 0.25));
-  ctx.save(); ctx.font = `700 ${size}px Shabnam`; ctx.letterSpacing = '0px';
+  ctx.save(); ctx.font = THEME.FONT.cap.replace('{s}', size); ctx.letterSpacing = '0px';
   c.words.forEach((w) => { ctx.direction = isRTL(w.txt) ? 'rtl' : 'ltr'; w.w = ctx.measureText(w.txt).width; });
   const sp = size * 0.28, width = (ws) => ws.reduce((x, w) => x + w.w, 0) + sp * Math.max(0, ws.length - 1);
   let lines = [c.words];
   if (width(c.words) > CAP.maxW && c.words.length > 1) { let best = null; for (let i = 1; i < c.words.length; i++) { const x = c.words.slice(0, i), y = c.words.slice(i), m = Math.max(width(x), width(y)); if (!best || m < best.m) best = { m, l: [x, y] }; } lines = best.l; }
   const lh = size * 1.25, bw = Math.min(CAP.maxW + 100, Math.max(...lines.map(width)) + 90), bh = lines.length * lh + 30, cy = CAP.y - (lines.length - 1) * lh * 0.5 + (1 - a) * 14;
-  ctx.globalAlpha = a; ctx.fillStyle = 'rgba(8,12,26,.78)'; ctx.beginPath(); ctx.roundRect(W / 2 - bw / 2, cy - bh / 2, bw, bh, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.globalAlpha = a; ctx.fillStyle = `rgba(${RGB.glass},.78)`; ctx.beginPath(); ctx.roundRect(W / 2 - bw / 2, cy - bh / 2, bw, bh, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 2; ctx.stroke();
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   lines.forEach((ln, li) => {
     let x = RTL ? width(ln) / 2 : -width(ln) / 2; const y = cy - ((lines.length - 1) * lh) / 2 + li * lh;

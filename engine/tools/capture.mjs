@@ -5,6 +5,7 @@
 //   node tools/capture.mjs frames review/full "1.2,8.4"  full-size JPEGs of those times
 //   node tools/capture.mjs video renders/out.mp4 [start end] [--draft]   the film (24 fps; FPS=30 for 30) with data/mix.wav if it exists
 //   node tools/capture.mjs thumb review/thumb.jpg <t> "عنوان کوتاه" ["زیرعنوان"]   YouTube thumbnail 1280x720 (frame + big title)
+//   node tools/capture.mjs purity [n=60]                 frames must depend only on their time: draws n times forward and backward and compares pixels (finds leaked canvas state)
 //   node tools/capture.mjs chapters                      print the YouTube chapter list (timestamps from script.json chapters + the narration timing)
 //   node tools/capture.mjs preview                       serve the project and print a URL to watch it in a browser
 // CHROME=/path/to/chrome overrides the browser.
@@ -113,6 +114,16 @@ else {
       console.log(found ? `GAPS: ${found} stretch(es) of ${need} s or more with almost nothing on screen: give each shot something to show from its first second` : `GAPS OK: no stretch of ${need} s or more is empty`);
     } else if (mode === 'eval') {
       console.log(JSON.stringify(await P.ev(rest[0]), null, 1));
+    } else if (mode === 'purity') {
+      // draw(t) must be a pure function of t. The same times are drawn forward and then backward and the pixels compared: a difference means state leaked
+      // from one frame to the next (a clip or transform that was not restored, a variable changed while drawing), which shows up as pieces of another shot on screen.
+      const n = +(rest[0] || 60), shots = await P.ev('OP.shots()');
+      const r = await P.ev(`(() => { const cv = document.getElementById('cv'), c = cv.getContext('2d'), N = ${n}, D = ${dur}, ts = []; for (let i = 0; i < N; i++) ts.push(+(0.1 + (D - 0.3) * i / (N - 1)).toFixed(3));
+        const h = (t) => { OP.draw(t); const d = c.getImageData(0, 0, cv.width, cv.height).data; let x = 2166136261; for (let i = 0; i < d.length; i += 13) { x ^= d[i]; x = Math.imul(x, 16777619); } return x >>> 0; };
+        const fwd = ts.map(h), rev = ts.slice().reverse().map(h).reverse(), bad = []; for (let i = 0; i < N; i++) if (fwd[i] !== rev[i]) bad.push(ts[i]); return { bad, N }; })()`);
+      const sid = (t) => (shots.find((x) => t >= x.at && t < x.end) || {}).id || '-';
+      if (r.bad.length) { r.bad.forEach((t) => console.log(`${t.toFixed(2).padStart(7)} s  ${sid(t)}  differs depending on which frame was drawn before it`)); console.log(`PURITY FAILED: ${r.bad.length} of ${r.N} frames depend on earlier frames: the engine already restores the canvas state after every shot, so look for a module-level variable, cache or random generator that is changed while drawing`); process.exitCode = 1; }
+      else console.log(`PURITY OK: ${r.N} frames are identical whatever was drawn before them`);
     } else if (mode === 'bench') {
       const r = await P.ev(`(() => { const cv = document.getElementById('cv'), c = cv.getContext('2d'), out = []; for (const s of OP.shots()) { const t = (s.at + s.end) / 2; OP.draw(t - 0.01); c.getImageData(0, 0, 1, 1); const t0 = performance.now(); for (let i = 0; i < 3; i++) { OP.draw(t + i * 0.01); c.getImageData(0, 0, 1, 1); } out.push(s.id + ' ' + ((performance.now() - t0) / 3).toFixed(0) + ' ms'); } return out; })()`);
       console.log(r.join('\n'));

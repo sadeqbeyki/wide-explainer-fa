@@ -4,7 +4,7 @@
 import { ctx, W, H, Z, clamp, lerp, seg, eo, eio, eob, TAU, isRTL } from './lib.js';
 import { THEME } from '../theme.js';
 import { source } from './sources.js';
-import { T, glow, wash, halo, text, tag, pop, fade, font, lc, isLight } from './world.js';
+import { T, glow, wash, halo, text, tag, pop, fade, font, lc, isLight, RGB } from './world.js';
 
 const P = (f) => () => { ctx.beginPath(); f(); };
 
@@ -47,7 +47,7 @@ export function sourceCardOf(lt, t0, id, o = {}) { const s = source(id); sourceC
 /** a source lower-third: appears while the narrator NAMES a source. kind line + name + year. Sits above the caption zone, right side */
 export function sourceCard(lt, t0, who, what, year, o = {}) {
   const k = pop(lt, t0, 0.35); if (k <= 0) return; const w = o.w || 640, h = 124, x = o.x ?? (W - Z.margin - w / 2), y = o.y ?? 760;
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.fillStyle = isLight() ? 'rgba(20,26,51,.92)' : 'rgba(8,12,26,.82)'; ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 18); ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.fillStyle = isLight() ? `rgba(${RGB.ink},.92)` : `rgba(${RGB.glass},.82)`; ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 18); ctx.fill(); ctx.shadowColor = 'transparent';
   ctx.fillStyle = T.amber; ctx.fillRect(w / 2 - 8, -h / 2 + 14, 4, h - 28);
   text(who, w / 2 - 34, -22, 40, { f: isRTL(who) ? 'cap' : 'lat', col: T.fog, raw: true, align: 'right' }); text(what + (year ? ' · ' + year : ''), w / 2 - 34, 28, 30, { f: isRTL(what) ? 'body' : 'lat', col: T.mist, raw: true, align: 'right' });
   ctx.restore();
@@ -58,7 +58,7 @@ export function steps(x, y, w, nodes, p = 1, spans = []) {
   const n = nodes.length, px = (i) => x + w / 2 - (i / Math.max(1, n - 1)) * w;
   glow(P(() => { ctx.moveTo(x + w / 2 + 40, y); ctx.lineTo(x - w / 2 - 40, y); }), T.mist, 3, clamp(p * 1.6), w * 1.2, 0.8);
   nodes.forEach((nd, i) => { const k = pop(p, 0.15 + i * 0.14, 0.35); if (k <= 0) return; const cx = px(i); ctx.save(); ctx.translate(cx, y); ctx.scale(k, k);
-    ctx.fillStyle = nd.hot ? T.amber : 'rgba(8,12,26,.92)'; ctx.beginPath(); ctx.arc(0, 0, 40, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.fillStyle = nd.hot ? T.amber : `rgba(${RGB.glass},.92)`; ctx.beginPath(); ctx.arc(0, 0, 40, 0, TAU); ctx.fill(); ctx.restore();
     glow(P(() => ctx.arc(cx, y, 40 * k, 0, TAU)), nd.hot ? T.amber : T.fog, 3.5, 1, 1);
     text(String(nd.n), cx, y + 2, 38, { f: 'num', col: nd.hot ? T.ink : T.fog, sc: k }); if (nd.label) text(nd.label, cx, y + 84, 32, { f: 'body', col: T.mist, sc: k }); });
   spans.forEach((s, i) => { const k = fade(p, 0.5 + i * 0.15, 0.4); if (k <= 0) return; const a = px(s.from), b = px(s.to), yy = y + 140; ctx.save(); ctx.globalAlpha = k;
@@ -80,7 +80,7 @@ export function frame(kind, x, y, w, h, p = 1) {
   const r = kind === 'paper' ? 14 : 34, c = kind === 'paper' ? T.paper : T.fog;
   const path = () => { ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, r); };
   const k = clamp(p * 1.2); if (k <= 0) return null;
-  ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = kind === 'paper' ? 'rgba(233,223,200,.96)' : 'rgba(8,12,26,.82)'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; path(); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = kind === 'paper' ? `rgba(${RGB.paper},.96)` : `rgba(${RGB.glass},.82)`; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; path(); ctx.fill(); ctx.restore();
   glow(path, kind === 'paper' ? T.amberD : c, 3.5, p, (w + h) * 2.2);
   if (kind === 'phone') { glow(P(() => { ctx.moveTo(x - 24, y - h / 2 + 24); ctx.lineTo(x + 24, y - h / 2 + 24); ctx.moveTo(x - 20, y + h / 2 - 22); ctx.lineTo(x + 20, y + h / 2 - 22); }), T.mist, 3, p, 100); }
   return [x - w / 2 + 28, y - h / 2 + 50, w - 56, h - 100];
@@ -96,7 +96,7 @@ export function pageLines(x, y, w, n, p = 1, hot = [], seedN = 3) {
  *  lt = seconds since the end screen began. YouTube places its own elements in Studio; keep these zones free. */
 export function endScreen(lt, o = {}) {
   const k = fade(lt, 0, 0.6), tiles = [[Z.cx + 520, 470], [Z.cx - 520, 470]], tw = 760, th = 428;
-  tiles.forEach(([x, y], i) => { ctx.save(); ctx.globalAlpha = 0.85 * k; ctx.setLineDash([16, 14]); ctx.strokeStyle = lc(T.mist); ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - th / 2, tw, th, 28); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = 'rgba(232,238,240,.04)'; ctx.fill(); ctx.restore(); });
+  tiles.forEach(([x, y], i) => { ctx.save(); ctx.globalAlpha = 0.85 * k; ctx.setLineDash([16, 14]); ctx.strokeStyle = lc(T.mist); ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - th / 2, tw, th, 28); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = `rgba(${RGB.fog},.04)`; ctx.fill(); ctx.restore(); });
   ctx.save(); ctx.globalAlpha = k; text(o.title || 'ویدیوی بعدی', Z.cx + 520, 190, 44, { f: 'cap', col: T.fog }); text(o.title2 || 'ادامه‌ی ماجرا', Z.cx - 520, 190, 44, { f: 'cap', col: T.fog }); ctx.restore();
   halo(Z.cx, 800, 300, T.amber, 0.18 * k); ctx.save(); ctx.globalAlpha = k; text(o.brand || '', Z.cx, 770, 120, { f: 'num', col: T.amber, glow: true }); text(o.cta || 'همراه شو', Z.cx, 850, 40, { f: 'cap', col: T.mist }); ctx.restore();
 }
