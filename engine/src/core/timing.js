@@ -3,7 +3,7 @@
 //   data/words.json  [{ w, line, s, e }]                                (words.py, or estimate.py)
 // L(i) = line i start · Le(i) = line i end · Wd(word, line) = start of the first word in that line matching
 // the prefix (case/punctuation ignored; throws if it isn't there, so a rewritten script can't silently drift).
-export const T = { dur: 0, lines: [], words: [] };
+export const T = { dur: 0, lines: [], words: [], ids: {}, misses: [] };
 export const norm = (w) => String(w).toLowerCase().replace(/[^\p{L}\p{N}']+/gu, '');
 
 export async function loadTiming() {
@@ -12,10 +12,17 @@ export async function loadTiming() {
   T.lines = lines.lines; T.words = words; T.dur = lines.duration;
   return T;
 }
-export const L = (i) => { const l = T.lines[i]; if (!l) throw new Error(`no line ${i}`); return l.start; };
-export const Le = (i) => { const l = T.lines[i]; if (!l) throw new Error(`no line ${i}`); return l.end; };
+// A line is given by its number or by its id (script.json: { "id": "intro", "text": ... }): ids stay valid when lines are added or removed, numbers do not.
+export const setIds = (lines) => { T.ids = {}; (lines || []).forEach((l, i) => { if (l.id) T.ids[l.id] = i; }); };
+export const ix = (i) => { if (typeof i !== 'string') return i; if (!(i in T.ids)) throw new Error(`no line with id "${i}"`); return T.ids[i]; };
+export const L = (i) => { const l = T.lines[ix(i)]; if (!l) throw new Error(`no line ${i}`); return l.start; };
+export const Le = (i) => { const l = T.lines[ix(i)]; if (!l) throw new Error(`no line ${i}`); return l.end; };
+/** like Wd, but a word that is not there does not stop the build: the beat falls back to the line start + `back` seconds and the miss is RECORDED (capture.mjs check lists it and fails), so a renamed person or a rewritten line cannot drift silently */
+export function Ws(word, line, back = 0.6, which = 's') {
+  try { return Wd(word, line, which); } catch (e) { if (/^no line/.test(e.message)) throw e; T.misses.push({ word, line }); return L(line) + back; }
+}
 export function Wd(word, line, which = 's') {
-  const n = norm(word);
+  line = line == null ? line : ix(line); const n = norm(word);
   const hit = T.words.find((w) => (line == null || w.line === line) && norm(w.w).startsWith(n));
   if (!hit) throw new Error(`word "${word}" not found${line != null ? ` in line ${line}` : ''}`);
   return hit[which];

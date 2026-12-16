@@ -176,32 +176,51 @@ def near_match(page_norm, quote_norm):
         if cov > best[0]: best = (cov, [qt[i] for i in range(len(qt)) if i not in hit])
     return best
 
+def verify_one(s, url):
+    """One try on one link -> {'ok', 'note', 'date', ...}"""
+    r = {'date': datetime.date.today().isoformat()}
+    try:
+        text, kind, info = fetch(url)
+        if text is None: r.update(ok=False, note='PDF: could not read its text here (install pypdf: pip install pypdf in the kit env) , or it is scanned: open it, confirm the figure by hand, then set manual=true and write manual_note')
+        else:
+            q, fig = norm(s['quote']), norm(s['figure']); sq, sf = squash(s['quote']), squash(s['figure'])
+            views = info.get('views') or [text]; hit = None
+            for n, v in enumerate(views):
+                page = norm(v)
+                if q and q in page and fig in q: hit = ('quote and figure found on the page' + (' (reference numbers ignored)' if n else ''), True); break
+                if sq and sq in squash(v) and sf in sq: hit = ('quote and figure found on the page (ignoring symbols/spacing/hyphens' + (', reference numbers' if n else '') + ')', True); break
+            if hit: r.update(ok=True, note=hit[0])
+            elif any(q and q in norm(v) for v in views): r.update(ok=False, note='quote found but it does not contain the figure')
+            else:
+                cov, missing = near_match(norm(views[1] if len(views) > 1 else views[0]), q)
+                if cov >= 0.85: r.update(ok=False, near=round(cov, 2), note=(f'quote is {cov:.0%} on the page: these quote words are NOT there: ' + ' '.join(missing[:10]) if missing else 'every quote word is on the page, but the page has extra words inside the sentence (or the order differs)') + ' | copy the sentence again from the page (or confirm by hand: manual=true + manual_note)')
+                else: r.update(ok=False, note='quote NOT found on the page (page changed, paywall, or the quote is not exact)')
+                if info.get('chars', 0) < 3000: r['note'] += f' | the page text is only {info.get("chars", 0)} characters: probably a bot check, paywall or JavaScript page'
+            if info.get('via') == 'chrome': r['note'] += ' · read with headless Chrome (a plain request was refused or empty)'
+            if r['ok'] and PDF_UNKNOWN['codes'] and re.search(r'[=<>∼~±≈≤≥+×−]', s['quote']): r['note'] += ' · NOTE: this PDF has symbol(s) that could not be read (' + ', '.join(sorted(PDF_UNKNOWN['codes'])) + '): look at the symbol next to the figure in the PDF by eye'
+            if r['ok'] and TLS_FALLBACK['used']: r['note'] += ' · NOTE: the site\'s TLS certificate chain could not be verified on this computer; content matched anyway'
+    except Exception as e: r.update(ok=False, note=f'could not open the link: {type(e).__name__} {str(e)[:80]}')
+    return r
+
+RETRY_NOTE = re.compile(r'could not open the link|NOT found|characters: probably', re.I)
 def verify(P, data):
+    import time
     n_ok = 0
     for s in data['sources']:
         if s.get('demo'): continue
-        r = {'date': datetime.date.today().isoformat()}
-        try:
-            text, kind, info = fetch(s['url'])
-            if text is None: r.update(ok=False, note='PDF: could not read its text here (install pypdf: pip install pypdf in the kit env) , or it is scanned: open it, confirm the figure by hand, then set manual=true and write manual_note')
-            else:
-                q, fig = norm(s['quote']), norm(s['figure']); sq, sf = squash(s['quote']), squash(s['figure'])
-                views = info.get('views') or [text]; hit = None
-                for n, v in enumerate(views):
-                    page = norm(v)
-                    if q and q in page and fig in q: hit = ('quote and figure found on the page' + (' (reference numbers ignored)' if n else ''), True); break
-                    if sq and sq in squash(v) and sf in sq: hit = ('quote and figure found on the page (ignoring symbols/spacing/hyphens' + (', reference numbers' if n else '') + ')', True); break
-                if hit: r.update(ok=True, note=hit[0])
-                elif any(q and q in norm(v) for v in views): r.update(ok=False, note='quote found but it does not contain the figure')
-                else:
-                    cov, missing = near_match(norm(views[1] if len(views) > 1 else views[0]), q)
-                    if cov >= 0.85: r.update(ok=False, near=round(cov, 2), note=(f'quote is {cov:.0%} on the page: these quote words are NOT there: ' + ' '.join(missing[:10]) if missing else 'every quote word is on the page, but the page has extra words inside the sentence (or the order differs)') + ' | copy the sentence again from the page (or confirm by hand: manual=true + manual_note)')
-                    else: r.update(ok=False, note='quote NOT found on the page (page changed, paywall, or the quote is not exact)')
-                    if info.get('chars', 0) < 3000: r['note'] += f' | the page text is only {info.get("chars", 0)} characters: probably a bot check, paywall or JavaScript page'
-                if info.get('via') == 'chrome': r['note'] += ' · read with headless Chrome (a plain request was refused or empty)'
-                if r['ok'] and PDF_UNKNOWN['codes'] and re.search(r'[=<>∼~±≈≤≥+×−]', s['quote']): r['note'] += ' · NOTE: this PDF has symbol(s) that could not be read (' + ', '.join(sorted(PDF_UNKNOWN['codes'])) + '): look at the symbol next to the figure in the PDF by eye'
-                if r['ok'] and TLS_FALLBACK['used']: r['note'] += ' · NOTE: the site\'s TLS certificate chain could not be verified on this computer; content matched anyway'
-        except Exception as e: r.update(ok=False, note=f'could not open the link: {type(e).__name__} {str(e)[:80]}')
+        urls = [s['url']] + [u for u in (s.get('alt_urls') or []) if u and u != s['url']]; tries = []
+        for k, url in enumerate(urls):                       # the main link first, then every alternative link (list a PDF first, the page as an alternative)
+            r = verify_one(s, url)
+            if not r['ok'] and RETRY_NOTE.search(r['note']):  # a page that answered wrongly once (bot check, slow server) gets one more try
+                time.sleep(2); r2 = verify_one(s, url)
+                if r2['ok']: r2['note'] += ' · passed on the second try'
+                r = r2 if r2['ok'] else {**r, 'note': r['note'] + ' · failed twice'}
+            tries.append((url, r))
+            if r['ok']:
+                if k: r['note'] += f' · read from alt_urls[{k - 1}]'
+                break
+        r = tries[-1][1] if tries[-1][1]['ok'] else tries[0][1]
+        if not r['ok'] and len(tries) > 1: r = {**r, 'note': r['note'] + f' · {len(tries) - 1} alternative link(s) also failed'}
         s['auto'] = r; n_ok += r['ok']
         print(('OK    ' if r['ok'] else 'FAIL  ') + f"{s['id']}  {s['url'][:70]}  → {r['note']}")
     (P / 'sources.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8'); return n_ok

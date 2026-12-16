@@ -6,6 +6,7 @@
 - **Recording pack:** `recording_sheet.py` (teleprompter HTML + printable md with every pause); SKILL.md stops before the first render until the recording is handed in.
 - **Sources:** `verify` reads pages three ways, explains near misses, uses browser-like headers and falls back to headless Chrome; `say` may be a list.
 - `silent_titles.py` also handles «نتیجه‌گیری فصل N» and other title lines; `layout('dots', n)` for any number of items; `capture.mjs purity`; `snap.mjs` exits 1 when a page fails.
+- **From the owner's own issue log:** `chapterCard` wraps long titles (up to 3 lines, 104→56 px, cut with «…») and the chapter marker is clipped (this was the «chapter title falls on the rest» bug, reproduced); `verify` retries once and uses `alt_urls`; line **ids** (`line_ids.py`, `L('id')`) and `Ws` with a check that lists every word it could not find; `variety_lint --expect N` never says OK on a wrong shot count; kit quirks and rules in `references/style-common.md`; `issue close`; known-issues merged with the owner's copy.
 - Style sheets of all four styles rendered in headless Chrome; fixed two engine bugs this showed (hard-coded caption/sheet font, hard-coded paper colours).
 
 ## 0.3.0 — 2026-12-13

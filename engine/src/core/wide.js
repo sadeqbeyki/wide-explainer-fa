@@ -17,7 +17,7 @@ export function brandMark(name = '', chapter = null, a = 0.7) {
   else if (kind === 'bar') { ctx.fillStyle = T.amber; ctx.fillRect(x, y - 18, 8, 36); }
   const tx = kind === 'none' ? x : x + 66;
   if (name) text(name, tx, y + 2, 34, { f: 'cap', col: T.fog, align: 'left' });
-  if (chapter) text(chapter, x, y + 56, 26, { f: 'note', col: T.mist, align: 'left' });
+  if (chapter) text(clipText(chapter, 26, 'note', 560), x, y + 56, 26, { f: 'note', col: T.mist, align: 'left' });
   ctx.restore();
 }
 
@@ -30,12 +30,38 @@ export function twoTone(top, bold, x, y, size, lt, o = {}) {
 }
 
 /** a chapter card (shown as its own shot, 2-3 s): big Lalezar number, two-tone title, a horizon line. num e.g. '۲', title, sub (the chapter's question) */
+/** width of a string in the style's font (measured, so it is right for any style) */
+const textW = (str, size, role = 'cap') => { ctx.save(); ctx.font = font(role, size); const w = ctx.measureText(str).width; ctx.restore(); return w; };
+/** break a title at spaces into lines no wider than maxW, at the biggest of `sizes` that gives at most `maxLines` lines; a title that still does not fit at the smallest size is cut with «…» (and reported once) */
+export function fitTitle(title, maxW, sizes = [104, 88, 76, 64, 56], maxLines = 3) {
+  const words = String(title).split(/\s+/).filter(Boolean); let lines = [String(title)], size = sizes[0];
+  for (const sz of sizes) {
+    size = sz; lines = []; let cur = '';
+    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (cur && textW(t, sz) > maxW) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur); if (lines.length <= maxLines) break;
+  }
+  if (lines.length > maxLines) {
+    const cut = clipText(lines.slice(maxLines - 1).join(' '), size, 'cap', maxW); lines = [...lines.slice(0, maxLines - 1), cut];
+    if (!fitTitle.warned?.has(title)) { (fitTitle.warned ||= new Set()).add(title); console.warn(`CHAPTER TITLE TOO LONG (cut): «${title}» - shorten it to about 45 characters`); }
+  }
+  return { size, lines };
+}
+/** cut a string to maxW with a «…» at the end (by whole words), for small labels that must never run across the picture */
+export function clipText(str, size, role, maxW) {
+  if (textW(str, size, role) <= maxW) return str; const w = String(str).split(/\s+/); while (w.length > 1 && textW(w.join(' ') + ' …', size, role) > maxW) w.pop(); return w.join(' ') + ' …';
+}
+
 export function chapterCard(lt, num, title, sub, o = {}) {
-  const x = Z.cx + 520, y = Z.cy;
+  const x = Z.cx + 520, y = Z.cy, R = Z.cx + 760;   // R = the right edge of the title; the divider stands at Z.cx - 40
   halo(x - 40, y - 40, 520, o.tint ? T.aqua : T.amber, 0.16);
   ctx.save(); ctx.globalAlpha = fade(lt, 0.05, 0.5); text(String(num), Z.cx - 380, y - 10, 520, { f: 'num', col: T.amber, glow: true }); ctx.restore();
   glow(P(() => { ctx.moveTo(Z.cx - 40, Z.cy - 190); ctx.lineTo(Z.cx - 40, Z.cy + 190); }), T.mist, 2.5, eio(seg(lt, 0.1, 0.8)), 500, 0.6);
-  twoTone(sub || '', title, Z.cx + 760, y + 10, 104, lt - 0.1, { ruleW: 420 });
+  const fit = fitTitle(title, R - (Z.cx - 40) - 70);   // a long title is wrapped (up to 3 lines, 104 -> 56 px) and never crosses the divider
+  if (fit.lines.length === 1 && fit.size === 104) { twoTone(sub || '', title, R, y + 10, 104, lt - 0.1, { ruleW: 420 }); return; }
+  const s = fit.size, n = fit.lines.length, t = lt - 0.1, y0 = y + 10 - (n - 1) * s * 0.55;
+  twoTone(sub || '', fit.lines[0], R, y0, s, t, { rule: false });
+  for (let i = 1; i < n; i++) { const k = fade(t, 0.18 + 0.12 * i, 0.4); ctx.save(); ctx.globalAlpha = k; text(fit.lines[i], R, y0 + i * s * 1.1 + (1 - k) * 18, s, { f: 'cap', col: T.fog, align: 'right' }); ctx.restore(); }
+  const k3 = eio(seg(t, 0.35 + 0.1 * n, 1.0)), w = 420 * k3, yr = y0 + (n - 1) * s * 1.1 + s * 0.78; glow(P(() => { ctx.moveTo(R - w, yr); ctx.lineTo(R, yr); }), T.amber, 3.5, 1, 800);
 }
 
 /** the chapter marker for the brand mark: "۲ / ۵ · عنوان" */

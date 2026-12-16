@@ -1,10 +1,13 @@
 // Variety check for a wide video: reads src/shots.js and warns when the video repeats itself.
-//   node tools/variety_lint.mjs            (run from the project folder, before rendering)
+//   node tools/variety_lint.mjs [--expect N]   (run from the project folder, before rendering; N = the shot count `capture.mjs check` lists: the lint then refuses to say OK if it read a different number)
 // Counts, per shot, which icons / figures / motion graphics / marks it uses. Warns about: the same motif in two shots in a row,
 // a motif used in 3+ shots, too few different motion graphics for the length, no transition other than mist, no new-kit motif at all.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), src = fs.readFileSync(path.join(ROOT, 'src/shots.js'), 'utf8');
-const parts = src.split(/(?:\bid:\s*'|\bmk\(\s*')(?=S\d)/).slice(1); const shots = parts.map((p) => ({ id: p.slice(0, p.indexOf("'")), code: p }));
+// A shot is found by its id ('S01', 'S83' ...) wherever it is written: { id: 'S01' }, mk('S01', ...), shot('S12', ...), chapterShot('S30', ...).
+const hits = [...src.matchAll(/['"](S\d{2,3})['"]/g)], first = new Map(); for (const m of hits) if (!first.has(m[1])) first.set(m[1], m.index);
+const starts = [...first.entries()].sort((a, b) => a[1] - b[1]); const shots = starts.map(([id, at], i) => ({ id, code: src.slice(at, i + 1 < starts.length ? starts[i + 1][1] : src.length) }));
+const expectI = process.argv.indexOf('--expect'), expect = expectI > 0 ? +process.argv[expectI + 1] : null;   // `node tools/variety_lint.mjs --expect 83`: the number `capture.mjs check` lists
 const KINDS = { art: /\bart\.(\w+)\(/g, icon: /\bic\.(\w+)\(/g, mark: /\bdoodle\(\s*'(\w+)'/g, graphic: /\b(lineChart|donut|shareBar|network|timeline|ledger|orbit|venn|pyramid|flow|kinetic|roll|dots|bar|sticky)\(/g, card: /\b(card|researcher)\(/g };
 const used = shots.map((s) => { const o = {}; for (const [k, re] of Object.entries(KINDS)) o[k] = [...new Set([...s.code.matchAll(re)].map((m) => (k === 'graphic' || k === 'card' ? '' : k + ':') + m[1]))]; o.all = Object.values(o).flat(); return o; });
 const warn = [], count = {}; if (!shots.length) warn.push("0 shots found in src/shots.js: the lint knows shots written as { id: 'S01', ... } or mk('S01', ... ) only, so nothing was checked (this is NOT a pass)"); used.forEach((u) => u.all.forEach((m) => (count[m] = (count[m] || 0) + 1)));
@@ -19,4 +22,6 @@ let seed = null; try { seed = JSON.parse(fs.readFileSync(path.join(ROOT, 'script
 if (seed == null) warn.push('script.json has no "seed": give every new video its own number');
 console.log(`${shots.length} shots · ${icons.size} icons/figures · ${graphics.size} graphics/components (${newKit.length} from the variety kit) · seed ${seed ?? '-'}`);
 shots.forEach((s, i) => console.log(`  ${s.id}  ${used[i].all.join(', ') || '-'}`));
-console.log(warn.length ? '\nWARNINGS:\n' + warn.map((w) => '  - ' + w).join('\n') : '\nVARIETY OK'); process.exit(0);
+const unreliable = !shots.length || (expect != null && shots.length !== expect);
+if (unreliable) warn.unshift(`THE CHECK IS NOT RELIABLE: it read ${shots.length} shot(s)` + (expect != null ? ` but ${expect} were expected (capture.mjs check lists ${expect})` : '') + ': shot ids are written in a form it does not know. This is NOT a pass.');
+console.log(warn.length ? '\nWARNINGS:\n' + warn.map((w) => '  - ' + w).join('\n') : '\nVARIETY OK'); process.exit(unreliable ? 1 : 0);

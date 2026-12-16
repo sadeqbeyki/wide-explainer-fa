@@ -86,7 +86,9 @@ else {
       for (const s of await P.ev('OP.shots()')) console.log(`${s.id.padEnd(5)} ${s.at.toFixed(2).padStart(6)} → ${s.end.toFixed(2).padStart(6)}  (${(s.end - s.at).toFixed(2)} s)  ${s.note}`);
       console.log('captions:'); for (const c of await P.ev('OP.captions()')) console.log(`  ${c.s.toFixed(2).padStart(6)}–${c.e.toFixed(2).padEnd(6)} ${c.text}`);
       let bad = 0; for (let t = 0; t < dur; t += 0.25) { try { await P.ev(`OP.draw(${t})`); } catch (e) { bad++; console.log(`ERROR at ${t.toFixed(2)}: ${e.message.split('\n')[0]}`); } }
+      for (const m of await P.ev('OP.misses ? OP.misses() : []')) { bad++; console.log(`ERROR word not found: «${m.word}» in line ${m.line}: that beat fell back to the line start + 0.6 s (a renamed person or a rewritten line: fix the word in shots.js)`); }
       if (P.logs.length) console.log(P.logs.join('\n'));
+      console.log(`${(await P.ev('OP.shots()')).length} shots (give this number to: node tools/variety_lint.mjs --expect N)`);
       console.log(bad || P.logs.length ? 'CHECK FAILED' : 'CHECK OK');
     } else if (mode === 'cues') {
       const cues = await P.ev('OP.cues()');

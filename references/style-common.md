@@ -33,3 +33,17 @@ Soft rounded effects (whoosh, pop, tock, thud, slide) under the voice and a quie
 - Do give each chapter its own tint; do end a chapter with a one-line recap shot.
 - Don't use brick red for decoration. Don't put two paper shots in a row. Don't stack more than ~6 elements in a shot. Don't use photos of real people.
 - End screen: `endScreen()` owns the centre column (brand y≈770, call-to-action y≈850) and the two tiles (y 256–684). Put any extra line («ادامه دارد…») below y=900 or above y=100, never between them.
+
+## Kit quirks and rules learned in production (read before writing shots)
+- `ic.lock(...)`: the 5th argument is `open` (0..1), not a time.
+- `thread()` is brick red: use it only for a rejected link, never as a decoration.
+- `twoTone(..., {align: 'left'})` with x at the RIGHT edge pushes the text off the screen: with align left, x is the left edge.
+- `shots.js` must import every helper it uses (`flow` is a common miss); `capture.mjs check` stops on the first draw error.
+- A source quote that contains `<`, `>`, `∼` or other symbols a PDF may not encode needs a symbol-free quote (or a manual confirmation).
+- Refer to a script line by its **id** (`L('l007')`, `Wd('word', 'l007')`, `Ws(...)`; `node scripts/wide.mjs py line_ids <proj>` adds ids): numbers shift when a line is added or removed and the sync then drifts silently. Use `Ws` (soft word lookup) if a beat may fall back; `capture.mjs check` fails and lists every word it could not find. After renaming a person, search shots.js for the old name.
+- A pointer line and its label are both computed from the SAME element position, and a label never sits on tiles or table cells.
+- When the narration names «the table», show a table: named rows, value cells filled in over the following shots, the paper and authors under it, a zoom into the part being discussed. Do not copy the paper's own table image.
+- Axis markers closer than about 220 px stack their numbers and labels: spread the numbers apart and put the later label one level up with a thin stem to its dot.
+- A chapter title is wrapped by `chapterCard` (up to 3 lines, 104 → 56 px) and cut with «…» beyond that: keep it under about 45 characters. The chapter marker under the logo is cut at 560 px.
+- Many small items (58, 120 …): `layout('dots', n, {w, h})`, not `row` / `grid`.
+

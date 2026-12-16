@@ -1,7 +1,7 @@
 // Boot: fonts → script + timing → captions → shots. Then draw(t) renders film time t (pure function of t).
 // window.OP is the API tools/capture.mjs drives: ready, bootError, duration(), draw(t), frame(t, q), cues(), shots(), captions(), chapters().
 import { W, H, RES, setCtx, ctx, clamp } from './core/lib.js';
-import { T, loadTiming } from './core/timing.js';
+import { T, loadTiming, setIds } from './core/timing.js';
 import { buildCaptions, drawCaption, captionList } from './core/captions.js';
 import { buildShots } from './shots.js';
 import { draw as drawFrame } from './core/render.js';
@@ -18,12 +18,12 @@ const OP = (window.OP = { ready: false });
     for (const f of [...new Set([...THEME.fontsToLoad, ...Object.values(THEME.FONT).map((f) => f.replace('{s}', 100))])]) await document.fonts.load(f, 'آب Ab');
     await loadAssets(); await loadSources();
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
-    await loadTiming();
+    await loadTiming(); setIds(script.lines);
     buildCaptions(script);
     const { shots, cues } = buildShots(script);
     shots.sort((a, b) => a.at - b.at);
     OP._shots = shots; OP.script = script;
-    OP.duration = () => T.dur;
+    OP.duration = () => T.dur; OP.misses = () => T.misses.map((m) => ({ word: m.word, line: m.line }));
     const meta = { brand: script.brand };
     const draw = (t) => drawFrame(t, shots, meta); OP.draw = draw;
     OP.frame = (t, q = 0.92) => { draw(t); return cv.toDataURL('image/jpeg', q); };

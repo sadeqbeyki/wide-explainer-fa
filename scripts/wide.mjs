@@ -146,20 +146,41 @@ function doctor(args) {
   process.exit(rows.some((r) => r.required && !r.ok) ? 1 : 0);
 }
 
-// ---- issue log: one place for every problem met, written in UTF-8 (a PowerShell redirect would write the wrong encoding)
+// ---- issue log: one place for every problem met, written in UTF-8 (a PowerShell redirect would write the wrong encoding).
+// references/known-issues.md has two tables: «## Open» (| # | item | status |) and «## Fixed / built» (| # | item | version |).
 function issue([sub, ...a]) {
   const main = path.join(SKILL, 'references', 'known-issues.md'); let file = main, local = false;
   try { fs.accessSync(main, fs.constants.W_OK); } catch { file = path.resolve('known-issues-local.md'); local = true; }
-  const rows = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter((l) => /^\| [A-Za-z]?\d+ \|/.test(l)) : []);
-  if (sub === 'list') { for (const l of [...rows(main), ...rows(path.resolve('known-issues-local.md'))]) if (!a.includes('--open') || /\*\*(open|partly)/i.test(l)) console.log(l.length > 230 ? l.slice(0, 227) + '...' : l); return; }
-  if (sub !== 'add') { console.error('usage: issue add "<what went wrong, how it showed, what was done>" --status "open | fixed | worked around: ..."   |   issue list [--open]'); process.exit(2); }
-  const si = a.indexOf('--status'), status = si >= 0 ? a[si + 1] : 'open', text = a.filter((x, i) => i !== si && i !== si + 1)[0];
-  if (!text) { console.error('write the problem as the first argument'); process.exit(2); }
-  const clean = (x) => String(x).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '/'), nums = rows(main).concat(rows(file)).map((l) => parseInt(l.match(/^\| [A-Za-z]?(\d+) \|/)[1], 10));
-  const n = (local ? 'L' : '') + (Math.max(0, ...nums) + 1), row = `| ${n} | ${clean(text)} | **${clean(status)}** (${new Date().toISOString().slice(0, 10)}) |`;
-  if (!fs.existsSync(file)) fs.writeFileSync(file, '# Known issues (local)\n\n| # | Issue | Status |\n|---|---|---|\n');
-  const cur = fs.readFileSync(file, 'utf8'); fs.writeFileSync(file, cur.replace(/\s*$/, '\n') + row + '\n', 'utf8');
-  console.log(`logged as ${n} in ${file}${local ? '\nNOTE: the skill folder is read-only here, so the entry went to this local file: give it to the skill owner to merge into references/known-issues.md' : ''}`);
+  const ROW = /^\| ([A-Za-z]?\d+) \|/, ver = (() => { try { return readJson(path.join(SKILL, 'skill.config.json')).version; } catch { return ''; } })();
+  const load = (f) => { const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n') : []; const o = t.findIndex((l) => /^## Open/.test(l)), x = t.findIndex((l) => /^## Fixed/.test(l)); return { t, o, x }; };
+  const rowsOf = (d, from, to) => d.t.map((l, i) => [l, i]).filter(([l, i]) => ROW.test(l) && i > from && i < to);
+  const flag = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
+  const pos = a.filter((x, i) => a[i - 1] !== '--status' && !x.startsWith('--'));
+  const clean = (x) => String(x).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '/'), today = new Date().toISOString().slice(0, 10);
+  const d = load(main), d2 = local ? load(file) : d;
+  if (sub === 'list') {
+    const all = (dd) => (dd.o < 0 ? rowsOf(dd, -1, 1e9) : a.includes('--open') ? rowsOf(dd, dd.o, dd.x < 0 ? 1e9 : dd.x) : rowsOf(dd, -1, 1e9));
+    for (const [l] of [...all(d), ...(local ? all(d2) : [])]) console.log(l.length > 240 ? l.slice(0, 237) + '...' : l); return;
+  }
+  if (!['add', 'close'].includes(sub)) { console.error('usage:\n  issue add "<what went wrong, how it showed, what was tried>" --status "open: … | fixed: … | worked around: …"\n  issue close <number> --status "fixed: what was done"\n  issue list [--open]'); process.exit(2); }
+  if (!fs.existsSync(file)) fs.writeFileSync(file, '# Known issues (local)\n\n## Open\n\n| # | item | status |\n|---|---|---|\n\n## Fixed / built (history)\n\n| # | item | version |\n|---|---|---|\n');
+  const dd = load(file), nums = [...rowsOf(d, -1, 1e9), ...rowsOf(dd, -1, 1e9)].map(([l]) => parseInt(l.match(ROW)[1].replace(/\D/g, ''), 10));
+  const status = flag('--status') || (sub === 'add' ? 'open' : 'fixed');
+  const lastRow = (from, to) => { const r = rowsOf(dd, from, to); return r.length ? r[r.length - 1][1] : -1; };
+  const insertAfter = (i, row) => { dd.t.splice(i + 1, 0, row); };
+  let msg;
+  if (sub === 'add') {
+    const text = pos[0]; if (!text) { console.error('write the problem as the first argument'); process.exit(2); }
+    const n = (local ? 'L' : '') + (Math.max(0, ...nums) + 1), isOpen = /^\s*(open|partly)/i.test(status);
+    if (isOpen) { const li = lastRow(dd.o, dd.x < 0 ? 1e9 : dd.x); insertAfter(li < 0 ? dd.o + 2 : li, `| ${n} | ${clean(text)} | **${clean(status)}** (${today}) |`); }
+    else { const li = lastRow(dd.x, 1e9); insertAfter(li < 0 ? dd.x + 2 : li, `| ${n} | ${clean(text)} — **${clean(status)}** | ${ver} |`); }
+    msg = `logged as ${n} (${isOpen ? 'open' : 'fixed'})`;
+  } else {
+    const num = pos[0]; const hit = rowsOf(dd, dd.o, dd.x < 0 ? 1e9 : dd.x).find(([l]) => l.match(ROW)[1] === String(num)); if (!hit) { console.error(`no open issue ${num}`); process.exit(2); }
+    const cells = hit[0].split(' | '), item = cells[1]; dd.t.splice(hit[1], 1);
+    const li = lastRow(dd.x, 1e9); insertAfter(li < 0 ? dd.x + 2 : li, `| ${num} | ${item} — **${clean(status)}** | ${ver} |`); msg = `issue ${num} moved to Fixed`;
+  }
+  fs.writeFileSync(file, dd.t.join('\n').replace(/\s*$/, '\n'), 'utf8'); console.log(`${msg} in ${file}${local ? '\nNOTE: the skill folder is read-only here, so the entry went to this local file: give it to the skill owner to merge into references/known-issues.md' : ''}`);
 }
 
 // ---- wrappers written into every new project: .\wide.cmd or .\wide.ps1 or ./wide.sh runs this skill's command line from the project folder

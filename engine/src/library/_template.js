@@ -1,4 +1,5 @@
 // A library element of the wide engine (any style). Copy this file to <name>.js, rename the function, draw ONLY with the style's own tools.
+// Kit quirks and rules learned in production: references/style-common.md (last section). Read them before drawing.
 // Rules: pure function of time (p = 0..1 progress, or lt = local time); coordinates in 1920x1080 space; colours from T (one accent per beat);
 // line-art through glow(); soft colour only through halo()/wash() at <= 0.3 alpha; text through text()/tag() (Shabnam/Lalezar/SG Kara/Vazirmatn);
 // must also look right in the paper world (light): colours go through the style's functions, never raw hex for ink; no photos of real people.
