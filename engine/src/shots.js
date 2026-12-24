@@ -68,7 +68,7 @@ export function buildShots(script = {}) {
       ringIcon((x, y, s, p) => ic.crowd(x, y, s, p, t), b[0], b[1], 150, draw_(lt, cn, 0.7), 'از چند نفر', T.aqua);
       ringIcon((x, y, s, p) => ic.chart(x, y, s, p), c[0], c[1], 150, draw_(lt, jv, 0.7), 'کنار هم', T.rose);
       if (lt > cn) glow(() => { ctx.beginPath(); ctx.moveTo(a[0] - 190, a[1]); ctx.lineTo(b[0] + 190, b[1]); }, T.mist, 3, draw_(lt, cn, 0.6), 400); if (lt > jv) glow(() => { ctx.beginPath(); ctx.moveTo(b[0] - 190, b[1]); ctx.lineTo(c[0] + 190, c[1]); }, T.mist, 3, draw_(lt, jv, 0.6), 400);
-      twoTone('یعنی چه؟', 'نظرسنجی', 1760, 130, 70, lt - 0.1, { ruleW: 240 }); } });
+      twoTone('یعنی چه؟', 'نظرسنجی', 1760, 190, 70, lt - 0.1, { ruleW: 240 }); } });
     cue(st, 'whoosh', { gain: 0.3 }); cue(st + nz + 0.1, 'pop', { gain: 0.4 }); cue(st + cn, 'pop', { gain: 0.4 }); cue(st + jv, 'pop', { gain: 0.4 }); }
 
   // ── chapter 2 ───────────────────────────────────────────────────────────────────────────────────

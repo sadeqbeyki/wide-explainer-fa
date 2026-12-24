@@ -1,7 +1,6 @@
-release: 0.6.0
+release: 0.6.1
 
-- sources: claims gate (who/what/where/group/denominator), review sheet (row 11)
-- import_docx: Word draft to script.json, directions split from speech (row 12)
-- tests for both
+- sources verify: one download per page, HAND for hand-confirmed, summary line
+- demo S07 heading inside the safe area
 
-Tested on Linux only; the importer has not seen a real draft yet.
+Field report: 0.5.0 on Windows.

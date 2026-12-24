@@ -70,6 +70,21 @@ class Tools(unittest.TestCase):
         d = Path(tempfile.mkdtemp()); L = [{'text': 'یک دو سه چهار', 'gap': 1.4}, {'text': 'عنوان فصل', 'silent': True}, {'text': 'پنج شش'}]
         (d / 'script.json').write_text(json.dumps({'title': 'آزمون', 'chapters': [{'title': 'الف', 'line': 0}], 'lines': L}, ensure_ascii=False), encoding='utf-8'); r = self.sh(SK / 'scripts' / 'recording_sheet.py', d); self.assertEqual(r.returncode, 0, r.stderr)
         t = (d / 'renders' / 'recording' / 'recording-script.md').read_text(encoding='utf-8'); self.assertIn('۱.۴ ثانیه مکث', t); self.assertIn('نخوانید', t)
+class OneRun(unittest.TestCase):
+    def test_one_download_per_link_and_hand_confirmed_is_not_fail(self):
+        seen = []; old = S.fetch_fresh
+        def fake(url):
+            seen.append(url)
+            if url == 'bot': return 'check', 'text/html', {'via': 'http', 'chars': 5, 'views': ['check']}
+            page = 'at an accuracy of 54% overall in 2006 ' + 'pad ' * 900
+            return page, 'text/html', {'via': 'http', 'chars': len(page), 'views': [page]}
+        S.fetch_fresh = fake
+        try:
+            d = project([src(1, 'good', 'at an accuracy of 54% overall'), src(2, 'good', 'at an accuracy of 54% overall'), src(3, 'bot', 'at an accuracy of 54% overall', manual=True, manual_note='seen')])
+            n, out = run(S.verify, d, S.load(d))
+        finally: S.fetch_fresh = old
+        self.assertEqual((n, seen.count('good')), (3, 1), out); self.assertIn('HAND  s3', out); self.assertNotIn('FAIL', out); self.assertNotIn('year', out)
+
 class Claims(unittest.TestCase):
     def make(self, text, claims_on_line=('s1:who',), **kw):
         c = [{'id': 'who', 'kind': 'who', 'say': ['گروه باند'], 'quote': 'training changed little'},

@@ -187,7 +187,16 @@ def chrome_dom(url):
     out = r.stdout.decode('utf-8', errors='replace')
     return out if len(out) > 200 else None
 
+PAGES = {}      # good pages of this run: one download serves every source that cites it (a site may answer the 9th request with a bot check)
 def fetch(url):
+    """fetch_fresh, remembered per link when the answer is a real page (short answers are asked for again)."""
+    if url in PAGES:
+        result, tls, codes = PAGES[url]; TLS_FALLBACK['used'] = tls; PDF_UNKNOWN['codes'].clear(); PDF_UNKNOWN['codes'].update(codes); return result
+    result = fetch_fresh(url)
+    if result[0] is not None and result[2].get('chars', 0) >= 3000: PAGES[url] = (result, TLS_FALLBACK['used'], set(PDF_UNKNOWN['codes']))
+    return result
+
+def fetch_fresh(url):
     """-> (text, kind, info). info = {'via': 'http' | 'chrome', 'chars': n, 'views': [alternative readings of an HTML page], 'why': ...}"""
     TLS_FALLBACK['used'] = False; PDF_UNKNOWN['codes'].clear()
     req = urllib.request.Request(url, headers=BROWSER_HEADERS); info = {'via': 'http', 'views': None}
@@ -259,39 +268,50 @@ def verify_one(s, url):
             if info.get('via') == 'chrome': r['note'] += ' · read with headless Chrome (a plain request was refused or empty)'
             if claims_of(s): r['claims'] = [qkey(c['quote']) for c in claims_of(s) if c.get('quote') and quote_in(views, c['quote'])]
             page_all = views[0]      # a link that leads to the wrong paper: the entry's year / DOI should appear on the page that was read
-            if s.get('year') and str(s['year']) not in page_all: r['year_warn'] = True; r['note'] += f" · WARN: the year {s['year']} does not appear on this page: is it the right paper/edition?"
-            if s.get('doi') and str(s['doi']).lower().replace('https://doi.org/', '') not in page_all.lower(): r['doi_warn'] = True; r['note'] += f" · WARN: the DOI {s['doi']} does not appear on this page"
+            real_page = r['ok'] or info.get('chars', 0) >= 3000      # a bot-check page says nothing about the year or DOI
+            if real_page and s.get('year') and str(s['year']) not in page_all: r['year_warn'] = True; r['note'] += f" · WARN: the year {s['year']} does not appear on this page: is it the right paper/edition?"
+            if real_page and s.get('doi') and str(s['doi']).lower().replace('https://doi.org/', '') not in page_all.lower(): r['doi_warn'] = True; r['note'] += f" · WARN: the DOI {s['doi']} does not appear on this page"
             if r['ok'] and PDF_UNKNOWN['codes'] and re.search(r'[=<>∼~±≈≤≥+×−]', s['quote']): r['note'] += ' · NOTE: this PDF has symbol(s) that could not be read (' + ', '.join(sorted(PDF_UNKNOWN['codes'])) + '): look at the symbol next to the figure in the PDF by eye'; r['eye'] = True
             if r['ok'] and TLS_FALLBACK['used']: r['note'] += ' · NOTE: the site\'s TLS certificate chain could not be verified on this computer; content matched anyway'
     except Exception as e: r.update(ok=False, note=f'could not open the link: {type(e).__name__} {str(e)[:80]}')
     return r
 
 RETRY_NOTE = re.compile(r'could not open the link|NOT found|characters: probably', re.I)
-def verify(P, data):
+def verify_source(s):
+    """every link of one source -> the result to store in s['auto']"""
     import time
-    n_ok = 0
-    for s in data['sources']:
-        if s.get('demo'): continue
-        urls = [s['url']] + [u for u in (s.get('alt_urls') or []) if u and u != s['url']]; tries = []
-        for k, url in enumerate(urls):                       # the main link first, then every alternative link (list a PDF first, the page as an alternative)
-            r = verify_one(s, url)
-            if not r['ok'] and RETRY_NOTE.search(r['note']):  # a page that answered wrongly once (bot check, slow server) gets one more try
-                time.sleep(2); r2 = verify_one(s, url)
-                if r2['ok']: r2['note'] += ' · passed on the second try'
-                r = r2 if r2['ok'] else {**r, 'note': r['note'] + ' · failed twice'}
-            tries.append((url, r))
-            if r['ok']:
-                if k and not any(x[1]['ok'] for x in tries[:-1]): r['note'] += f' · read from alt_urls[{k - 1}]'
-                if len({x for _, t_ in tries for x in t_.get('claims', [])}) >= len({qkey(c['quote']) for c in claims_of(s) if c.get('quote')}): break   # else: look for the missing claim sentences on the other links
-        r = next((t_ for _, t_ in tries if t_['ok']), tries[0][1])
-        found = sorted({x for _, t_ in tries for x in t_.get('claims', [])})
-        if claims_of(s): r = {**r, 'claims': found, 'date': r.get('date')}
-        if not r['ok'] and len(tries) > 1: r = {**r, 'note': r['note'] + f' · {len(tries) - 1} alternative link(s) also failed'}
-        s['auto'] = r; n_ok += r['ok']
-        print(('OK    ' if r['ok'] else 'FAIL  ') + f"{s['id']}  {s['url'][:70]}  → {r['note']}")
+    urls = [s['url']] + [u for u in (s.get('alt_urls') or []) if u and u != s['url']]; tries = []
+    for k, url in enumerate(urls):                       # the main link first, then every alternative link (list a PDF first, the page as an alternative)
+        r = verify_one(s, url)
+        if not r['ok'] and RETRY_NOTE.search(r['note']):  # a page that answered wrongly once (bot check, slow server) gets one more try
+            time.sleep(2); r2 = verify_one(s, url)
+            if r2['ok']: r2['note'] += ' · passed on the second try'
+            r = r2 if r2['ok'] else {**r, 'note': r['note'] + ' · failed twice'}
+        tries.append((url, r))
+        if r['ok']:
+            if k and not any(x[1]['ok'] for x in tries[:-1]): r['note'] += f' · read from alt_urls[{k - 1}]'
+            if len({x for _, t_ in tries for x in t_.get('claims', [])}) >= len({qkey(c['quote']) for c in claims_of(s) if c.get('quote')}): break   # else: look for the missing claim sentences on the other links
+    r = next((t_ for _, t_ in tries if t_['ok']), tries[0][1])
+    found = sorted({x for _, t_ in tries for x in t_.get('claims', [])})
+    if claims_of(s): r = {**r, 'claims': found, 'date': r.get('date')}
+    if not r['ok'] and len(tries) > 1: r = {**r, 'note': r['note'] + f' · {len(tries) - 1} alternative link(s) also failed'}
+    return r
+
+def verify(P, data):
+    PAGES.clear(); real = [s for s in data['sources'] if not s.get('demo')]
+    res = {id(s): verify_source(s) for s in real}
+    for s in real:          # a link that failed early may have answered properly later in the run: judge those sources again
+        if not res[id(s)]['ok'] and any(u in PAGES for u in [s['url'], *(s.get('alt_urls') or [])]): res[id(s)] = verify_source(s)
+    n_ok = n_hand = 0
+    for s in real:
+        r = s['auto'] = res[id(s)]; n_ok += r['ok']
+        hand = not r['ok'] and s.get('manual') and str(s.get('manual_note', '')).strip(); n_hand += bool(hand)
+        if hand: print(f"HAND  {s['id']}  confirmed by hand earlier; the automatic check still cannot: {r['note']}")
+        else: print(('OK    ' if r['ok'] else 'FAIL  ') + f"{s['id']}  {s['url'][:70]}  → {r['note']}")
         for c in claims_of(s):
             if not c.get('manual'): print(('OK    ' if claim_ok(s, c) else 'FAIL  ') + f"{s['id']}:{c.get('id')}  claim sentence {'found' if claim_ok(s, c) else 'NOT found'}")
-    (P / 'sources.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8'); return n_ok
+    print(f'VERIFY: {n_ok} automatic, {n_hand} confirmed by hand, {len(real) - n_ok - n_hand} still open' + ('  (run: sources.py handoff)' if len(real) > n_ok + n_hand else ''))
+    (P / 'sources.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8'); return n_ok + n_hand
 
 def check(P, online=False):
     S = json.loads((P / 'script.json').read_text(encoding='utf-8')); data = load(P); errs, warns = [], []; demo = bool(S.get('demo'))
