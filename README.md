@@ -22,6 +22,7 @@ Then ask Claude for a video. It asks for your channel details the first time, le
 ```bash
 node scripts/wide.mjs thumb-prompt <project>   # prompt for the picture (no text in it)
 node scripts/wide.mjs thumbnail <project>      # title and logo added in the style's fonts
+node scripts/wide.mjs py import_docx <draft.docx> <project>   # a Word draft into script.json
 node scripts/wide.mjs test                     # the skill's own tests (--dev adds golden + browser tests)
 node scripts/wide.mjs handoff <project>        # HANDOFF.md to continue in a new chat
 ```

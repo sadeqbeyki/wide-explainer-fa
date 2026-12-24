@@ -70,5 +70,39 @@ class Tools(unittest.TestCase):
         d = Path(tempfile.mkdtemp()); L = [{'text': 'یک دو سه چهار', 'gap': 1.4}, {'text': 'عنوان فصل', 'silent': True}, {'text': 'پنج شش'}]
         (d / 'script.json').write_text(json.dumps({'title': 'آزمون', 'chapters': [{'title': 'الف', 'line': 0}], 'lines': L}, ensure_ascii=False), encoding='utf-8'); r = self.sh(SK / 'scripts' / 'recording_sheet.py', d); self.assertEqual(r.returncode, 0, r.stderr)
         t = (d / 'renders' / 'recording' / 'recording-script.md').read_text(encoding='utf-8'); self.assertIn('۱.۴ ثانیه مکث', t); self.assertIn('نخوانید', t)
+class Claims(unittest.TestCase):
+    def make(self, text, claims_on_line=('s1:who',), **kw):
+        c = [{'id': 'who', 'kind': 'who', 'say': ['گروه باند'], 'quote': 'training changed little'},
+             {'id': 'den', 'kind': 'denominator', 'say': ['۲۰۶ پژوهش'], 'quote': 'Across 206 studies'}]
+        d = project([src(1, B + '/pmc', 'at an accuracy of 54% overall', claims=c, **kw)], [{'text': 'فراتحلیل'}, {'text': text, 'src': ['s1'], 'claims': list(claims_on_line)}])
+        run(S.verify, d, S.load(d)); return d
+    def test_good_line_passes(self):
+        r, out = run(S.check, self.make('گروه باند در ۲۰۶ پژوهش دید دقت ۵۴ درصد است.')); self.assertEqual(r, 0, out)
+    def test_missing_denominator_and_wrong_who_fail(self):
+        r, out = run(S.check, self.make('باند دید دقت ۵۴ درصد است.')); self.assertEqual(r, 1); self.assertIn('claim s1:who', out); self.assertIn('without its denominator', out)
+    def test_edited_quote_needs_verify_again_and_can_be_confirmed(self):
+        d = self.make('گروه باند در ۲۰۶ پژوهش دید دقت ۵۴ درصد است.'); data = S.load(d); data['sources'][0]['claims'][0]['quote'] = 'police officers were tested'
+        (d / 'sources.json').write_text(json.dumps(data), encoding='utf-8'); r, out = run(S.check, d); self.assertEqual(r, 1); self.assertIn('claim not verified', out)
+        self.assertEqual(run(S.handoff, d)[0], 1); run(S.confirm, d, 's1:who', 'seen'); r, out = run(S.check, d); self.assertEqual(r, 0, out)
+    def test_source_without_claims_warns_or_fails(self):
+        for need, want in ((False, 0), (True, 1)):
+            d = project([src(1, B + '/pmc', 'at an accuracy of 54% overall')], [{'text': 'فراتحلیل باند: ۵۴ درصد', 'src': ['s1']}]); run(S.verify, d, S.load(d))
+            data = S.load(d); data['requireClaims'] = need; (d / 'sources.json').write_text(json.dumps(data), encoding='utf-8'); r, out = run(S.check, d); self.assertEqual(r, want, out)
+
+class Docx(unittest.TestCase):
+    def test_import_splits_directions_from_speech(self):
+        import zipfile
+        W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+        def p(t, style=None): return '<w:p>' + (f'<w:pPr><w:pStyle w:val="{style}"/></w:pPr>' if style else '') + f'<w:r><w:t xml:space="preserve">{t}</w:t></w:r></w:p>'
+        body = (p('عنوان ویدیو', 'Title') + p('فصل اول: سؤال', 'Heading1') + p('صحنه ۲') + p('سلام [نمودار بیاید] دوست من. (مکث ۲ ثانیه) ادامه‌ی حرف (کارتی که دیدی) همین است //')
+                + p('تصویر: نمای شهر') + '<w:p><w:del><w:r><w:delText>حذف</w:delText></w:r></w:del></w:p>' + '<w:tbl><w:tr><w:tc>' + p('خانه') + '</w:tc></w:tr></w:tbl>')
+        d = project([]); f = d / 'draft.docx'
+        with zipfile.ZipFile(f, 'w') as z: z.writestr('word/document.xml', f'<w:document xmlns:w="{W}"><w:body>{body}</w:body></w:document>')
+        r = subprocess.run([sys.executable, str(SK / 'scripts' / 'import_docx.py'), str(f), str(d), '--apply'], capture_output=True, text=True, encoding='utf-8'); self.assertEqual(r.returncode, 0, r.stderr)
+        s = json.loads((d / 'script.json').read_text(encoding='utf-8')); lines = s['lines']
+        self.assertEqual([l['text'] for l in lines], ['فصل اول: سؤال.', 'سلام دوست من.', 'ادامه‌ی حرف (کارتی که دیدی) همین است'])
+        self.assertEqual((lines[1]['gap'], lines[2]['gap'], s['title'], s['chapters'][0]['line']), (2.0, 0.6, 'عنوان ویدیو', 0))
+        self.assertIn('نمودار بیاید', lines[1]['note']); self.assertIn('خانه', (d / 'data' / 'import_report.md').read_text(encoding='utf-8')); self.assertTrue((d / 'script.before-import.json').exists())
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)

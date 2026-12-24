@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0 — 2026-12-24
+- **Claims gate (row 11):** sources carry `claims` (who / what / where / group / denominator) with their own sentence from the source; `check` fails on a claim not said as sourced, a figure said without its group or denominator, or a sentence not found; `confirm <proj> s1:who`; `sources.py claims` writes a line-by-line review sheet. It matches wordings, not meaning. Old `sources.json` files only get a warning unless `requireClaims` is true.
+- **Word importer (row 12):** `py import_docx <draft.docx> <proj> [--apply]` splits speech from scene labels, notes and pauses, and lists everything not spoken. Tested on generated files only.
+
 ## 0.5.0 — 2026-12-24
 Merge of the owner's tested copy and project (lie-1), and rows 49-62 of the owner's log. Row numbers below are in `references/known-issues.md`.
 - **Rendering:** every part carries a signature of the project (src, assets, data, FPS) and is drawn again when it differs; parts are test-decoded; the joined video is compared with the audio (49, 50).

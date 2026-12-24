@@ -50,23 +50,22 @@ Rules of that cycle:
 
 <!-- PENDING:BEGIN -->
 ## In progress: nothing
-0.5.0 is released (2026-12-24). Wait for the owner's next issue log (their numbers: see `references/known-issues.md`; the next free number is 74).
-Open rows to look at next: 11 (claims gate), 12 (.docx importer), 36 and 72 (need the owner's Windows PC and real pages), 70 (demo overlap), 9 (custom logo).
+0.5.0 and 0.6.0 (claims gate, Word importer) are released (2026-12-24); the owner is testing 0.5.0, so diff their copy against 0.5.0. Wait for the owner's next issue log (their numbers: see `references/known-issues.md`; the next free number is 74).
+Open rows to look at next: 12 (needs a real draft of the owner), 36 and 72 (need the owner's Windows PC and real pages), 70 (demo overlap), 9 (custom logo).
 `conclusionCard`, `axis`, `cam`, `dotGrid` are in `engine/src/library/`; `cueGrid` / `cueTable` stay in the lie-1 project on purpose.
 <!-- PENDING:END -->
 
 ## State (rewritten by `node scripts/wide.mjs handoff --dev [--run-tests] [--note "..."]`)
 <!-- STATE:BEGIN -->
-_Generated 2026-12-24 07:31 by `node scripts/wide.mjs handoff --dev`._
-- Version: **0.5.0** (no git repository here)
+_Generated 2026-12-24 12:45 by `node scripts/wide.mjs handoff --dev`._
+- Version: **0.6.0**; git HEAD cd8e2d4, 12 uncommitted file(s)
 - Styles: graphite-sky, midnight-mint, plum-lavender, toolemi-wide
 - Tests: TESTS PASSED (default suites)
-- Open issues (11):
+- Open issues (10):
 - #4 GitHub Actions render workflow (`.github/workflows/render.yml`)
 - #8 Full chain with a voice recording on a fresh Windows PC
 - #9 Photos / logos
 - #10 End screen is a placeholder layout
-- #11 Gate gap: `sources.py` only gates lines with figures. Descriptive claims (who led the study, which species, wh
 - #12 No importer from a Word draft (`.docx` with scene labels, pause marks, on-screen notes) into `script.json`; st
 - #24 `spoken_diff.txt` can flag words as "not said" that were said when the recognizer loops on a segment
 - #36 Extends #18: in lie-1, `verify` reported NOT found for quotes that were on the PMC page (gl2320, gl6366, gl51,
@@ -75,18 +74,9 @@ _Generated 2026-12-24 07:31 by `node scripts/wide.mjs handoff --dev`._
 - #72 0.5.0 changes (render_parts checks, thumbnail tool, text safety, `run` inside a project, `wide.cmd`, `conclusi
 
 Latest CHANGELOG entry:
-## 0.5.0 — 2026-12-24
-Merge of the owner's tested copy and project (lie-1), and rows 49-62 of the owner's log. Row numbers below are in `references/known-issues.md`.
-- **Rendering:** every part carries a signature of the project (src, assets, data, FPS) and is drawn again when it differs; parts are test-decoded; the joined video is compared with the audio (49, 50).
-- **Checks:** `capture.mjs check` fails when text leaves the picture, after zoom (53). `frames` prints its usage and accepts times split by PowerShell (57).
-- **Thumbnail:** own tool (`thumbnail`, `thumb-prompt`, `thumb.json`), RTL two-colour title, 200 px preview (51, 52, 58-61).
-- **Sources:** merged `handoff` / `confirm` / `alt_urls`; year and DOI warnings; `describe --compact` (36, 56).
-- **Library:** `axis`, `cam`, `dotGrid`, `conclusionCard` (38, 41, 44, 45).
-- **Commands:** `doctor`, `issue add|close|list`, `handoff [--dev]`, `prefer`, `test`, `run`.
-- **Fix:** `run capture` / `run variety_lint` from a project checked the skill's demo instead of the project (73).
-- **Docs:** which command form to use where, UTF-8 reading in PowerShell, real render times (54, 55, 62).
-- **Tests:** `tests/` (static, engine for every style, Python units, browser tests).
-- **Fix:** a second `test` run failed on the `__pycache__` the first one had made.
+## 0.6.0 — 2026-12-24
+- **Claims gate (row 11):** sources carry `claims` (who / what / where / group / denominator) with their own sentence from the source; `check` fails on a claim not said as sourced, a figure said without its group or denominator, or a sentence not found; `confirm <proj> s1:who`; `sources.py claims` writes a line-by-line review sheet. It matches wordings, not meaning. Old `sources.json` files only get a warning unless `requireClaims` is true.
+- **Word importer (row 12):** `py import_docx <draft.docx> <proj> [--apply]` splits speech from scene labels, notes and pauses, and lists everything not spoken. Tested on generated files only.
 <!-- STATE:END -->
 
 ## Session notes (newest last; add with `handoff --dev --note "..."`)
@@ -95,4 +85,5 @@ Merge of the owner's tested copy and project (lie-1), and rows 49-62 of the owne
 - 2026-12-22: 0.5.0 built: merge of the owner's tested copy, thumbnail tool, tests, hand-off
 - 2026-12-23: Chat 1 ended at ~75%: see «In progress» above; the owner moves to a new chat.
 - 2026-12-24: 0.5.0 released: all tests (static, engine+golden, 11 Python, 9 browser) passed on Linux; fixed run capture/variety_lint using the kit demo (row 73)
+- 2026-12-24: 0.6.0: claims gate (row 11), import_docx (row 12, waits for a real draft)
 <!-- SESSIONS:END -->

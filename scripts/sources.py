@@ -6,17 +6,21 @@ import sys as _s; _s.stdout.reconfigure(encoding='utf-8', errors='replace'); _s.
   node scripts/wide.mjs py scripts/sources.py verify   <project>     open every link, look for the quote and the figure, write the result into sources.json
   node scripts/wide.mjs py scripts/sources.py describe <project> [--compact]   the "sources" block for the YouTube description (--compact: grouped by kind, journal and year, one line each)
   node scripts/wide.mjs py scripts/sources.py handoff  <project>     list for the PERSON: every claim the machine could not confirm + its links (data/manual_check.md)
+  node scripts/wide.mjs py scripts/sources.py claims   <project>     each line next to its source sentences (data/claims_review.md), to read by eye
   node scripts/wide.mjs py scripts/sources.py confirm  <project> <id> "what was checked"   record the person's hand confirmation (manual=true + manual_note)
 
 sources.json -> { "sources": [ { "id": "s1", "figure": "54%", "claim": "...", "what_fa": "فراتحلیل", "say": ["باند و دیپائولو", "تیم پژوهشی", "دیگشون"],   (one name or a list of the wordings the narrator really uses) "show": "Bond & DePaulo",
                                  "who": "Bond CF, DePaulo BM", "year": 2006, "url": "https://...", "quote": "text copied from the page that contains the figure",
                                  "manual": false, "manual_note": "", "alt_urls": ["other link to the same paper/page"], "doi": "optional", "journal": "optional, for the description" } ] }
+A source may carry "claims": [ {"id": "who", "kind": "who|what|where|group|denominator|other", "say": ["spoken wording"], "quote": "sentence of the source"} ];
+a line lists the ones it states: "claims": ["s1:who"]. group and denominator claims are required in every line that states that source's figure.
+With "requireClaims": true at the top of sources.json a used source without claims fails (else it warns; "noclaims": reason opts out).
 In script.json a line that states a figure lists its sources: "src": ["s1"] (or "nosrc": "why no source is needed", e.g. counting the video's own steps).
 The gate fails when: a line has a figure but no src / nosrc · an id is unknown · a source misses a field · the figure is not in the quote · the SPOKEN name (say) is
 not in the same line or the line before · the term that introduces the source (what_fa) is not said by its first use · a source is neither verified online nor confirmed manually
 (manual = true + manual_note saying what was checked, e.g. a PDF or a paywalled page, by whom and when). A demo project ("demo": true in script.json) may use demo sources.
 """
-import argparse, json, re, html, ssl, logging, urllib.request, urllib.error, urllib.parse, datetime
+import argparse, hashlib, json, re, html, ssl, logging, urllib.request, urllib.error, urllib.parse, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -32,6 +36,60 @@ def norm(s):
 def has_figure(text):
     t = str(text).translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789'))
     return bool(re.search(r'\d', t) or re.search(r'(?<![\w])' + NUMW + r'[\s‌،]+(?:و\s+' + NUMW + r'[\s‌،]+)*' + UNIT, t) or re.search(r'درصد|میلیون|میلیارد|هزار', t))
+
+# ---- claims: the descriptive statements about a study (who / what / where / group / denominator), each with its own sentence from the source
+KINDS = {'who', 'what', 'where', 'group', 'denominator', 'other'}
+ALWAYS = {'group', 'denominator'}      # these must be spoken whenever a line states that source's figure
+def qkey(quote): return hashlib.sha1(squash(quote).encode('utf-8')).hexdigest()[:12]   # an edited quote counts as not verified again
+def as_list(v): return v if isinstance(v, list) else [v] if v else []
+def said(forms, spoken): return any(norm(f) and f' {norm(f)} ' in f' {spoken} ' for f in as_list(forms))   # whole words only
+def claim_ok(s, c):
+    if c.get('manual'): return bool(str(c.get('manual_note', '')).strip())
+    return bool(c.get('quote')) and qkey(c['quote']) in ((s.get('auto') or {}).get('claims') or [])
+def claims_of(s): return [c for c in s.get('claims') or [] if isinstance(c, dict)]
+def quote_in(views, quote):
+    q, sq = norm(quote), squash(quote)
+    return bool(q) and any(q in norm(v) or sq in squash(v) for v in views)
+
+def check_claims(S, data, by, used, errs, warns):
+    texts = [l.get('text', '') for l in S['lines']]
+    for i, l in enumerate(S['lines']):
+        spoken = norm((texts[i - 1] if i else '') + ' ' + texts[i])
+        for ref in l.get('claims') or []:
+            sid, _, cid = str(ref).partition(':'); s = by.get(sid); c = next((c for c in claims_of(s or {}) if c.get('id') == cid), None)
+            if not c: errs.append(f'line {i}: unknown claim "{ref}" (write it as "sourceId:claimId")'); continue
+            if sid not in (l.get('src') or []): errs.append(f'line {i}: claim {ref} is listed but "{sid}" is not in this line\'s "src"')
+            if not said(c.get('say'), spoken): errs.append(f'line {i}: claim {ref} ({c.get("kind")}) is not said as sourced: expected one of «{" / ".join(map(str, as_list(c.get("say"))))}» in this line or the one before')
+        if has_figure(texts[i]):
+            for sid in l.get('src') or []:
+                for c in claims_of(by.get(sid) or {}):
+                    if c.get('kind') in ALWAYS and not said(c.get('say'), spoken): errs.append(f'line {i}: states the figure of {sid} without its {c.get("kind")} «{" / ".join(map(str, as_list(c.get("say"))))}» (wrong group or denominator?)')
+    for sid in used:
+        s = by[sid]
+        if s.get('demo'): continue
+        if not claims_of(s):
+            if not str(s.get('noclaims', '')).strip(): (errs if data.get('requireClaims') else warns).append(f'{sid}: no "claims" (who / what / where / group / denominator): descriptive statements about it are not checked (or give "noclaims": reason)')
+            continue
+        ids = [c.get('id') for c in claims_of(s)]
+        if len(set(ids)) != len(ids): errs.append(f'{sid}: two claims have the same id')
+        for c in claims_of(s):
+            ref = f'{sid}:{c.get("id")}'
+            if not c.get('id') or c.get('kind') not in KINDS or not as_list(c.get('say')) or not c.get('quote'): errs.append(f'{ref}: a claim needs id, kind ({" | ".join(sorted(KINDS))}), say and quote'); continue
+            if not claim_ok(s, c): errs.append(f'{ref}: claim not verified: «{c["quote"][:60]}» was not found on the page (run verify, or confirm ... {ref})')
+            if c.get('kind') not in ALWAYS and not any(ref in (l.get('claims') or []) for l in S['lines']): warns.append(f'{ref}: no line lists this claim')
+
+def claims_review(P):
+    """A sheet to read line by line: what the narrator says next to what the source says. The machine matches wordings only, never meaning."""
+    S = json.loads((P / 'script.json').read_text(encoding='utf-8')); data = load(P) or {'sources': []}; by = {s.get('id'): s for s in data['sources']}
+    out = ['# بازبینی ادعاها (خط به خط)', '', 'برنامه فقط وجودِ عبارت‌ها را می‌سنجد، نه معنا را. هر خط را با جمله‌ی منبع مقایسه کن: چه کسی، چه چیزی، کجا، کدام گروه، از چند تا.', '']
+    for i, l in enumerate(S['lines']):
+        out.append(f"## خط {i}{' (' + l['id'] + ')' if l.get('id') else ''}"); out.append(l.get('text', ''))
+        if not l.get('src'): out.append('- بدون منبع' + (f" ({l['nosrc']})" if l.get('nosrc') else ': اگر درباره‌ی یک پژوهش چیزی می‌گوید، src بده')); out.append(''); continue
+        for sid in l['src']:
+            s = by.get(sid) or {}; out.append(f"- منبع {sid}: «{s.get('quote', '')}»")
+            for c in claims_of(s): out.append(f"  - {c.get('kind')}: {' / '.join(map(str, as_list(c.get('say'))))}  ⇐ «{c.get('quote', '')}»  [{'تأیید' if claim_ok(s, c) else 'تأیید نشده'}]")
+        out.append('')
+    (P / 'data').mkdir(exist_ok=True); f = P / 'data' / 'claims_review.md'; f.write_text('\n'.join(out), encoding='utf-8'); print(f'{f}  ({len(S["lines"])} lines)')
 
 def load(P):
     f = P / 'sources.json'
@@ -199,6 +257,7 @@ def verify_one(s, url):
                 else: r.update(ok=False, note='quote NOT found on the page (page changed, paywall, or the quote is not exact)')
                 if info.get('chars', 0) < 3000: r['note'] += f' | the page text is only {info.get("chars", 0)} characters: probably a bot check, paywall or JavaScript page'
             if info.get('via') == 'chrome': r['note'] += ' · read with headless Chrome (a plain request was refused or empty)'
+            if claims_of(s): r['claims'] = [qkey(c['quote']) for c in claims_of(s) if c.get('quote') and quote_in(views, c['quote'])]
             page_all = views[0]      # a link that leads to the wrong paper: the entry's year / DOI should appear on the page that was read
             if s.get('year') and str(s['year']) not in page_all: r['year_warn'] = True; r['note'] += f" · WARN: the year {s['year']} does not appear on this page: is it the right paper/edition?"
             if s.get('doi') and str(s['doi']).lower().replace('https://doi.org/', '') not in page_all.lower(): r['doi_warn'] = True; r['note'] += f" · WARN: the DOI {s['doi']} does not appear on this page"
@@ -222,12 +281,16 @@ def verify(P, data):
                 r = r2 if r2['ok'] else {**r, 'note': r['note'] + ' · failed twice'}
             tries.append((url, r))
             if r['ok']:
-                if k: r['note'] += f' · read from alt_urls[{k - 1}]'
-                break
-        r = tries[-1][1] if tries[-1][1]['ok'] else tries[0][1]
+                if k and not any(x[1]['ok'] for x in tries[:-1]): r['note'] += f' · read from alt_urls[{k - 1}]'
+                if len({x for _, t_ in tries for x in t_.get('claims', [])}) >= len({qkey(c['quote']) for c in claims_of(s) if c.get('quote')}): break   # else: look for the missing claim sentences on the other links
+        r = next((t_ for _, t_ in tries if t_['ok']), tries[0][1])
+        found = sorted({x for _, t_ in tries for x in t_.get('claims', [])})
+        if claims_of(s): r = {**r, 'claims': found, 'date': r.get('date')}
         if not r['ok'] and len(tries) > 1: r = {**r, 'note': r['note'] + f' · {len(tries) - 1} alternative link(s) also failed'}
         s['auto'] = r; n_ok += r['ok']
         print(('OK    ' if r['ok'] else 'FAIL  ') + f"{s['id']}  {s['url'][:70]}  → {r['note']}")
+        for c in claims_of(s):
+            if not c.get('manual'): print(('OK    ' if claim_ok(s, c) else 'FAIL  ') + f"{s['id']}:{c.get('id')}  claim sentence {'found' if claim_ok(s, c) else 'NOT found'}")
     (P / 'sources.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8'); return n_ok
 
 def check(P, online=False):
@@ -271,6 +334,7 @@ def check(P, online=False):
     no_auto = [sid for sid in pending if not isinstance(by[sid].get('auto'), dict)]
     if len(no_auto) >= 2 and len(no_auto) * 2 > len(pending):
         errs.insert(0, f'verify results are missing for {len(no_auto)} of {len(pending)} sources that are not confirmed by hand: was sources.json replaced by a copy made before `verify` ran (or was `verify` never run)? Run  sources.py verify <project>  and then  check  again')
+    check_claims(S, data, by, used, errs, warns)
     unused = [s.get('id') for s in data['sources'] if s.get('id') not in used]
     if unused: warns.append(f'sources not used by any line: {unused}')
     if demo: warns.append('DEMO project: sources are placeholders, nothing was verified')
@@ -319,6 +383,12 @@ def handoff(P):
         out.append(f"  - جست‌وجوی همان جمله در Google Scholar: {scholar(s.get('quote', ''))}")
         out.append('- **اگر درست بود:** بنویس «' + s['id'] + ' تأیید شد» (و اگر لینک بهتری دیدی بفرست)؛ Claude `manual=true` و `manual_note` را ثبت می‌کند. **اگر عدد یا جمله فرق داشت:** بنویس چه دیدی تا متن ویدیو اصلاح شود.')
         out.append('')
+    for s in data['sources']:
+        if s.get('demo'): continue
+        for c in claims_of(s):
+            if claim_ok(s, c): continue
+            n += 1; ref = f"{s['id']}:{c.get('id')}"
+            out += [f"### {ref} — ادعای توصیفی ({c.get('kind')})", f"- **گفته می‌شود:** {' / '.join(map(str, as_list(c.get('say'))))}", f"- **جمله‌ی منبع:** «{c.get('quote', '')}»", f"- **لینک:** {s.get('url', '')}", f'- **اگر درست بود:** بنویس «{ref} تأیید شد».', '']
     head = '# موارد نیازمند تأیید دستی\n\n' + (f'{n} منبع را خودکار نتوانستم تأیید کنم. برای هر کدام: متنی که باید تأیید شود + لینک‌ها آمده است.\n' if n else 'همه‌ی منبع‌ها یا خودکار تأیید شده‌اند یا دستی تأیید شده‌اند؛ چیزی برای بررسی نیست.\n') + '\n'
     txt = head + '\n'.join(out)
     (P / 'data').mkdir(exist_ok=True); (P / 'data' / 'manual_check.md').write_text(txt, encoding='utf-8')
@@ -326,15 +396,19 @@ def handoff(P):
 
 def confirm(P, sid, note):
     """Record a human confirmation: manual=true + manual_note (what was checked, by whom, when). Only after the person said so."""
-    data = load(P); s = next((x for x in (data or {'sources': []})['sources'] if x.get('id') == sid), None)
+    data = load(P); ref = sid; sid, _, cid = sid.partition(':'); s = next((x for x in (data or {'sources': []})['sources'] if x.get('id') == sid), None)
     if not s: raise SystemExit(f'unknown source id {sid}')
+    if cid:
+        s = next((c for c in claims_of(s) if c.get('id') == cid), None)
+        if not s: raise SystemExit(f'unknown claim {ref}')
+        sid = ref
     s['manual'] = True; s['manual_note'] = f"{note} (تأیید دستی توسط صاحب کانال، {datetime.date.today().isoformat()})"
     (P / 'sources.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8'); print(f'{sid}: confirmed by hand → {s["manual_note"]}')
 
 def init(P):
     f = P / 'sources.json'
     if f.exists(): print('sources.json already exists'); return
-    f.write_text(json.dumps({'sources': [{'id': 's1', 'figure': '54%', 'claim': 'what the figure says, in one sentence', 'what_fa': 'فراتحلیل', 'say': ['how the narrator says the name', 'another wording he/she uses'], 'show': 'name as shown on the card', 'who': 'authors / organisation (full)', 'year': 2006, 'url': 'https://...', 'quote': 'exact text copied from the page that contains the figure', 'manual': False, 'manual_note': ''}]}, ensure_ascii=False, indent=2), encoding='utf-8'); print('created', f)
+    f.write_text(json.dumps({'requireClaims': True, 'sources': [{'claims': [{'id': 'who', 'kind': 'who', 'say': ['the wording the narrator uses'], 'quote': 'the sentence of the source that proves it'}], 'id': 's1', 'figure': '54%', 'claim': 'what the figure says, in one sentence', 'what_fa': 'فراتحلیل', 'say': ['how the narrator says the name', 'another wording he/she uses'], 'show': 'name as shown on the card', 'who': 'authors / organisation (full)', 'year': 2006, 'url': 'https://...', 'quote': 'exact text copied from the page that contains the figure', 'manual': False, 'manual_note': ''}]}, ensure_ascii=False, indent=2), encoding='utf-8'); print('created', f)
 
 def describe(P, compact=False):
     data = load(P) or {'sources': []}; S = json.loads((P / 'script.json').read_text(encoding='utf-8')); used = [sid for l in S['lines'] for sid in l.get('src', [])]
@@ -354,11 +428,13 @@ def describe(P, compact=False):
             print(f"• {s['who']} ({s['year']}){j} — {s.get('url', '')}")
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['init', 'check', 'verify', 'describe', 'handoff', 'confirm']); ap.add_argument('project'); ap.add_argument('extra', nargs='*'); ap.add_argument('--online', action='store_true'); ap.add_argument('--compact', action='store_true'); a = ap.parse_args(); P = Path(a.project)
+    ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['init', 'check', 'verify', 'describe', 'handoff', 'confirm', 'claims']); ap.add_argument('project'); ap.add_argument('extra', nargs='*'); ap.add_argument('--online', action='store_true'); ap.add_argument('--compact', action='store_true'); a = ap.parse_args(); P = Path(a.project)
     if a.cmd == 'init': init(P)
     elif a.cmd == 'check': raise SystemExit(check(P, a.online))
     elif a.cmd == 'verify':
-        d = load(P); raise SystemExit(0 if d and verify(P, d) == len([s for s in d['sources'] if not s.get('demo')]) else 1)
+        d = load(P); n = verify(P, d) if d else 0; real = [s for s in (d or {}).get('sources', []) if not s.get('demo')]
+        raise SystemExit(0 if d and n == len(real) and all(claim_ok(s, c) for s in real for c in claims_of(s)) else 1)
+    elif a.cmd == 'claims': claims_review(P)
     elif a.cmd == 'handoff': raise SystemExit(0 if handoff(P) == 0 else 2)
     elif a.cmd == 'confirm':
         if len(a.extra) < 2: raise SystemExit('usage: sources.py confirm <project> <id> "what was checked"')

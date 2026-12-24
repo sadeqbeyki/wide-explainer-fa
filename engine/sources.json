@@ -1,4 +1,5 @@
 {
+  "requireClaims": true,
   "sources": [
     {
       "id": "demo1",

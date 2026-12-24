@@ -26,3 +26,11 @@ Also new, to try on your next video: `describe --compact`, `handoff`, `prefer "<
 On your lie-1 project: it keeps its own copy of `tools/` and `src/core/`, so it does not get these engine changes. Start the next video with `new`.
 
 Log every problem with `.\wide.cmd issue add "<what happened>" --status "open"`.
+
+## New in 0.6.0 (after the 0.5.0 table; Linux only)
+
+| # | run | expected |
+|---|---|---|
+| 11 | in a new project: `.\wide.cmd py import_docx "C:\path\draft.docx" .` | `data\import_report.md`: nothing spoken is listed as a direction, and the other way round |
+| 12 | the same with `--apply`, then `.\wide.cmd py estimate .` | your text in `script.json`; the old file kept as `script.before-import.json` |
+| 13 | give one real source a `claims` list, then `.\wide.cmd py sources verify .`, `check .`, `claims .` | claim sentences found; changing the group wording in the line makes `check` fail |

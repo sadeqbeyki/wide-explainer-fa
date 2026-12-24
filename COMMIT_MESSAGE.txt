@@ -1,14 +1,7 @@
-release: 0.5.0
+release: 0.6.0
 
-Merge the tested copy and the lie-1 project, close rows 49-62 of the issue log.
+- sources: claims gate (who/what/where/group/denominator), review sheet (row 11)
+- import_docx: Word draft to script.json, directions split from speech (row 12)
+- tests for both
 
-- render_parts: project signature per part, decode test, duration check
-- capture: text-safety check, usage for frames
-- thumbnail tool and thumb-prompt
-- sources: handoff/confirm/alt_urls merged, year/DOI warnings, describe --compact
-- library: axis, cam, dotGrid, conclusionCard
-- wide.mjs: run/py use the project's own tools inside a project
-- docs: command forms, PowerShell UTF-8, render times; merged known-issues
-- tests/ added
-
-Tested on Linux only.
+Tested on Linux only; the importer has not seen a real draft yet.
