@@ -1,0 +1,40 @@
+// Engine tests without a browser: every style is composed into a project and its drawing code is run against a recording canvas.
+// The default style also has a GOLDEN hash of everything it draws (--dev): if it changes, the look of existing videos changed.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath, pathToFileURL } from 'node:url';
+const SKILL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), args = process.argv.slice(2); let bad = 0;
+const fail = (m) => { bad++; console.log('FAIL  ' + m); }, ok = (m) => console.log('ok    ' + m);
+const norm = (v) => (typeof v === 'string' ? v.replace(/(\d*\.?\d+)/g, (m) => String(+(+m).toFixed(4))) : v);
+const rec = (log) => { const mk = (name) => new Proxy(function () {}, { get: (_, k) => { if (k === 'addColorStop') return (o, c) => log.push(`${name}.stop ${o} ${norm(c)}`); if (k === 'width') return 100; if (k === 'canvas') return { width: 1920, height: 1080 };
+  if (k === 'measureText') return (s) => ({ width: String(s).length * 10, actualBoundingBoxAscent: 20, actualBoundingBoxDescent: 6 });
+  return (...a) => { log.push(`${name}.${String(k)}(${a.map((x) => (typeof x === 'object' && x ? '[obj]' : norm(x))).join(',')})`); if (/^create(Linear|Radial)Gradient$/.test(String(k))) return mk(name + '.grad'); }; }, set: (_, k, v) => { log.push(`${name}.${String(k)}=${norm(v)}`); return true; } }); return mk('ctx'); };
+const compose = (id) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'wide-eng-')); fs.cpSync(path.join(SKILL, 'engine'), d, { recursive: true }); fs.copyFileSync(path.join(SKILL, 'styles', id, 'theme.js'), path.join(d, 'src', 'theme.js')); fs.writeFileSync(path.join(d, 'package.json'), '{"type":"module"}'); return d; };
+const imp = (d, f) => import(pathToFileURL(path.join(d, f)).href);
+async function drawAll(d) {
+  const log = []; globalThis.__makeCanvas = () => ({ width: 1, height: 1, getContext: () => rec(log) });
+  const lib = await imp(d, 'src/core/lib.js'); lib.setCtx(rec(log));
+  const world = await imp(d, 'src/core/world.js'), wide = await imp(d, 'src/core/wide.js'), vr = await imp(d, 'src/core/variety.js'), { T, TINTS } = world;
+  for (const [light, tint] of [[false, null], [true, null], [false, TINTS.teal], [false, TINTS.rust]]) { world.setLight(light); world.bg(2.5, light, tint); world.mistWipe(0.2, light); }
+  world.setLight(false); for (const c of [T.amber, T.aqua, T.rose]) world.halo(300, 300, 100, c, 0.3);
+  wide.brandMark('نام', 'فصل ۱', 0.7); wide.brandMark('', 'فصل ۱'); wide.endScreen(1.5, { title: 'a', title2: 'b', brand: 'نام', cta: 'c' }); wide.twoTone('الف', 'ب', 900, 400, 80, 3, {}); wide.sourceCard(2, 0, 'مؤسسه', 'نظرسنجی', '2020', { x: 1200, y: 420, w: 900 });
+  wide.chapterCard(3, '۲', 'شواهد', 'فصل دوم', {}); wide.chapterCard(3, '۳', 'یک عنوان نسبتاً بلند که باید در چند خط بشکند و از خط جداکننده رد نشود', 'فصل سوم', {});
+  const V = vr.makeVariety(4); vr.backdrop(3.2, false, V.profile); vr.backdrop(3.2, true, V.profile, TINTS.indigo); vr.sticky('نمونه', 260, 640, 220, 0.06, 1, 'amber', 46);
+  for (const f of ['conclusionCard', 'dotGrid', 'axis', 'cam']) { try { await imp(d, `src/library/${f}.js`); } catch (e) { fail(`library/${f}.js does not load: ${e.message}`); } }
+  const { conclusionCard } = await imp(d, 'src/library/conclusionCard.js'); conclusionCard(3, 'فصل اول');
+  return { log, vr };
+}
+const styles = fs.readdirSync(path.join(SKILL, 'styles'), { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(SKILL, 'styles', e.name, 'theme.js'))).map((e) => e.name);
+let golden = null;
+for (const id of styles) {
+  try { const d = compose(id), { log, vr } = await drawAll(d); if (!log.length) fail(`${id}: nothing was drawn`); else ok(`${id}: ${log.length} canvas calls`);
+    if (id === 'toolemi-wide') golden = crypto.createHash('sha1').update(log.join('\n')).digest('hex');
+    if (id === styles[0]) {   // layout('dots') fits any n; line ids and Ws
+      for (const n of [1, 58, 120, 300]) { const p = vr.layout('dots', n, { w: 1500, h: 600, cx: 960, cy: 480 }), c = p.cell, X = p.map((q) => q[0]), Y = p.map((q) => q[1]); if (p.length !== n || Math.min(...X) - c / 2 < 210 - 1e-6 || Math.max(...X) + c / 2 > 1710 + 1e-6 || Math.min(...Y) - c / 2 < 180 - 1e-6 || Math.max(...Y) + c / 2 > 780 + 1e-6 || new Set(p.map((q) => q.join())).size !== n) fail(`layout('dots', ${n}) does not fit`); } ok("layout('dots') fits 1, 58, 120, 300 items");
+      const tm = await imp(d, 'src/core/timing.js'); tm.T.lines = [{ start: 1, end: 2 }, { start: 3, end: 4 }]; tm.T.words = [{ w: 'سلام', line: 0, start: 1.2, end: 1.5 }]; tm.setIds([{ id: 'a' }, { id: 'b' }]);
+      if (tm.L('b') !== 3 || tm.Le('a') !== 2) fail('line ids do not resolve'); else ok('line ids resolve (L, Le)'); const w = tm.Ws('ناموجود', 'b'); if (Math.abs(w - 3.6) > 1e-9 || tm.T.misses.length !== 1) fail('Ws does not record a missing word'); else ok('Ws falls back and records the miss');
+    }
+  } catch (e) { fail(`${id}: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
+}
+const gf = path.join(SKILL, 'tests', 'golden.json');
+if (args.includes('--update-golden')) { fs.writeFileSync(gf, JSON.stringify({ 'toolemi-wide': golden }, null, 1) + '\n'); console.log('golden hash updated: ' + golden); }
+else if (args.includes('--dev') && golden) { const g = JSON.parse(fs.readFileSync(gf, 'utf8'))['toolemi-wide']; if (g !== golden) fail('the default style now draws differently from the golden record: if that is intended (you changed the engine on purpose) run  node scripts/wide.mjs test --update-golden  and say so in CHANGELOG.md; if not, something broke the look of existing videos'); else ok('default style draws exactly what the golden record says'); }
+process.exit(bad ? 1 : 0);

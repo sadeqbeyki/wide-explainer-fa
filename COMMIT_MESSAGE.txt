@@ -1,26 +1,14 @@
-v0.4.0: selectable styles, configurable brand, preflight, recording pack, fixes from the issue log
+release: 0.5.0
 
-Styles and brand
-- Shared engine/ + per-style packs in styles/<id>/ (theme.js, style.json, STYLE.md, rendered style-sheet.png);
-  the engine reads palette, fonts, backgrounds, overlays and logo kind from the theme.
-- New styles: midnight-mint, graphite-sky, plum-lavender (contrast-checked, rendered, selftest passes in all four).
-- wide.mjs: styles (--json, --check), new <name> --style <id> (required with several styles), preview <id>.
-- Brand and call to action come from channel/channel.json (asked on the first run); the author's pack is in examples/toolemi-channel/.
-- Default style verified identical to the previous engine (262,153 recorded canvas calls).
+Merge the tested copy and the lie-1 project, close rows 49-62 of the issue log.
 
-Workflow
-- doctor + references/requirements.md (what to install, winget/brew/apt, links); SKILL.md asks the person first.
-- wide.cmd / wide.ps1 / wide.sh in every project; `py` takes script names.
-- issue add|close|list (UTF-8, Open/Fixed tables); read open issues first, log every new problem at once.
-- recording_sheet.py (teleprompter HTML + md with all pauses); no first render before the recording is handed in.
+- render_parts: project signature per part, decode test, duration check
+- capture: text-safety check, usage for frames
+- thumbnail tool and thumb-prompt
+- sources: handoff/confirm/alt_urls merged, year/DOI warnings, describe --compact
+- library: axis, cam, dotGrid, conclusionCard
+- wide.mjs: run/py use the project's own tools inside a project
+- docs: command forms, PowerShell UTF-8, render times; merged known-issues
+- tests/ added
 
-Fixes (from the owner's issue log)
-- chapterCard: long titles wrap (up to 3 lines, 104->56 px, cut with ...); chapter marker clipped. Reproduced and fixed.
-- sources.py: page read three ways (reference numbers), inline tags add no space, near-miss explanation,
-  browser-like headers, headless-Chrome fallback, retry once, alt_urls, `say` may be a list, clear message when verify results are missing.
-- silent_titles.py handles conclusion headings; layout('dots', n); line ids + Ws + check lists missing words;
-  variety_lint --expect N; capture.mjs purity; snap.mjs exits 1 on a broken page; kit quirks in style-common.md.
-- known-issues.md merged with the owner's copy (Open / Fixed).
-
-Cleanup: removed project data, one-off update scripts and backups; added LICENSE (MIT), README, CHANGELOG.
-Open items and the merge note: references/known-issues.md (rows 9, 36, 38, 40, 41, 44, 45, 47, 56, 57, 58 ...).
+Tested on Linux only.

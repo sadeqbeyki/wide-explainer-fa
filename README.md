@@ -18,6 +18,14 @@ node scripts/wide.mjs styles     # the installed styles, with previews
 ```
 Then ask Claude for a video. It asks for your channel details the first time, lets you choose a style, and follows the 8-stage workflow in `SKILL.md`.
 
+## Thumbnail, tests, new chat
+```bash
+node scripts/wide.mjs thumb-prompt <project>   # prompt for the picture (no text in it)
+node scripts/wide.mjs thumbnail <project>      # title and logo added in the style's fonts
+node scripts/wide.mjs test                     # the skill's own tests (--dev adds golden + browser tests)
+node scripts/wide.mjs handoff <project>        # HANDOFF.md to continue in a new chat
+```
+
 ## Styles
 | id | look | suits |
 |---|---|---|
@@ -26,7 +34,7 @@ Then ask Claude for a video. It asks for your channel details the first time, le
 | `graphite-sky` | neutral graphite, sky-blue accent, geometric type | news, economy, business |
 | `plum-lavender` | plum night, lavender accent | psychology, philosophy, history, culture |
 
-All styles share one engine, so every scene recipe, caption rule and library element works in each of them. The three newer styles have rendered style sheets and passed contrast checks, but no full video with a real voice yet (`references/known-issues.md`, row 37).
+All styles share one engine, so every scene recipe, caption rule and library element works in each of them. The three newer styles have rendered style sheets and passed contrast checks, but no full video with a real voice yet (`references/known-issues.md`, row 69).
 
 **Make or add a style:** copy a folder in `styles/`, change `theme.js` (palette, chapter tints, fonts from the bundled ones, backgrounds, logo kind) and `style.json`, then run `node scripts/wide.mjs styles --check` (validates tokens and WCAG contrast).
 

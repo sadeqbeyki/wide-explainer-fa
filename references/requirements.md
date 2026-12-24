@@ -19,4 +19,6 @@ Everything runs on the person's own computer: commands are given for **PowerShel
 ## PowerShell notes
 - Inside a video project, run the skill's commands with `.\wide.cmd <command>` (written there by `new`; it works even when PowerShell blocks scripts). `.\wide.ps1` does the same but Windows may answer «running scripts is disabled»: then use `wide.cmd`, or run once `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 - Examples from a project folder: `.\wide.cmd py sources verify .` · `.\wide.cmd py estimate .` · `.\wide.cmd doctor` · `.\wide.cmd issue list --open`.
+- Reading a Persian file: Windows PowerShell 5.1 shows UTF-8 garbled (`Ø³Ù‡`) without the encoding. Always: `Get-Content <file> -Encoding UTF8`. Only the display is wrong, the file is fine. Writing: `Set-Content <file> <text> -Encoding UTF8`.
+- Times for `frames` must be quoted: `.\wide.cmd run capture frames review/full "1.2,8.4"`.
 - Persian text in a PowerShell redirect (`>`) can be saved in the wrong encoding: write files through the tools (`issue add`, the scripts), not with `>`.

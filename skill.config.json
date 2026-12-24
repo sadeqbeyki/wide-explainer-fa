@@ -1,1 +1,1 @@
-{"name": "wide-explainer-fa", "version": "0.4.0", "styles": "styles/", "engine": "engine/", "format": {"width": 1920, "height": 1080, "fps": 24}, "channel": "channel/channel.json"}
+{"name": "wide-explainer-fa", "version": "0.5.0", "styles": "styles/", "engine": "engine/", "format": {"width": 1920, "height": 1080, "fps": 24}, "channel": "channel/channel.json"}

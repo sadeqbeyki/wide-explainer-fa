@@ -4,17 +4,19 @@ import sys as _s; _s.stdout.reconfigure(encoding='utf-8', errors='replace'); _s.
   node scripts/wide.mjs py scripts/sources.py init     <project>     create sources.json (+ explains the fields)
   node scripts/wide.mjs py scripts/sources.py check    <project>     the GATE: static checks (add --online to also open every link); exit code 1 = do not record
   node scripts/wide.mjs py scripts/sources.py verify   <project>     open every link, look for the quote and the figure, write the result into sources.json
-  node scripts/wide.mjs py scripts/sources.py describe <project>     the "sources" block for the YouTube description
+  node scripts/wide.mjs py scripts/sources.py describe <project> [--compact]   the "sources" block for the YouTube description (--compact: grouped by kind, journal and year, one line each)
+  node scripts/wide.mjs py scripts/sources.py handoff  <project>     list for the PERSON: every claim the machine could not confirm + its links (data/manual_check.md)
+  node scripts/wide.mjs py scripts/sources.py confirm  <project> <id> "what was checked"   record the person's hand confirmation (manual=true + manual_note)
 
 sources.json -> { "sources": [ { "id": "s1", "figure": "54%", "claim": "...", "what_fa": "فراتحلیل", "say": ["باند و دیپائولو", "تیم پژوهشی", "دیگشون"],   (one name or a list of the wordings the narrator really uses) "show": "Bond & DePaulo",
                                  "who": "Bond CF, DePaulo BM", "year": 2006, "url": "https://...", "quote": "text copied from the page that contains the figure",
-                                 "manual": false, "manual_note": "" } ] }
+                                 "manual": false, "manual_note": "", "alt_urls": ["other link to the same paper/page"], "doi": "optional", "journal": "optional, for the description" } ] }
 In script.json a line that states a figure lists its sources: "src": ["s1"] (or "nosrc": "why no source is needed", e.g. counting the video's own steps).
 The gate fails when: a line has a figure but no src / nosrc · an id is unknown · a source misses a field · the figure is not in the quote · the SPOKEN name (say) is
 not in the same line or the line before · the term that introduces the source (what_fa) is not said by its first use · a source is neither verified online nor confirmed manually
 (manual = true + manual_note saying what was checked, e.g. a PDF or a paywalled page, by whom and when). A demo project ("demo": true in script.json) may use demo sources.
 """
-import argparse, json, re, html, ssl, logging, urllib.request, urllib.error, datetime
+import argparse, json, re, html, ssl, logging, urllib.request, urllib.error, urllib.parse, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -148,7 +150,7 @@ def fetch(url):
     if raw is not None:
         if 'pdf' in ctype.lower() or raw[:4] == b'%PDF': t = pdf_text(raw); info['chars'] = len(t or ''); return t, 'pdf', info
         page = raw.decode(charset, errors='replace'); views = page_views(page); text = views[0]
-        if len(text.strip()) >= 1500 and not CHALLENGE.search(text[:3000]):
+        if len(text.strip()) >= 600 and not CHALLENGE.search(text[:3000]):
             info.update(chars=len(text), views=views); return text, ctype, info
         info['why'] = f'the page text is very short ({len(text.strip())} characters) or looks like a bot check / JavaScript page'
     dom = chrome_dom(url)           # second chance: a real browser
@@ -178,7 +180,7 @@ def near_match(page_norm, quote_norm):
 
 def verify_one(s, url):
     """One try on one link -> {'ok', 'note', 'date', ...}"""
-    r = {'date': datetime.date.today().isoformat()}
+    r = {'date': datetime.date.today().isoformat(), 'url': url}
     try:
         text, kind, info = fetch(url)
         if text is None: r.update(ok=False, note='PDF: could not read its text here (install pypdf: pip install pypdf in the kit env) , or it is scanned: open it, confirm the figure by hand, then set manual=true and write manual_note')
@@ -197,7 +199,10 @@ def verify_one(s, url):
                 else: r.update(ok=False, note='quote NOT found on the page (page changed, paywall, or the quote is not exact)')
                 if info.get('chars', 0) < 3000: r['note'] += f' | the page text is only {info.get("chars", 0)} characters: probably a bot check, paywall or JavaScript page'
             if info.get('via') == 'chrome': r['note'] += ' · read with headless Chrome (a plain request was refused or empty)'
-            if r['ok'] and PDF_UNKNOWN['codes'] and re.search(r'[=<>∼~±≈≤≥+×−]', s['quote']): r['note'] += ' · NOTE: this PDF has symbol(s) that could not be read (' + ', '.join(sorted(PDF_UNKNOWN['codes'])) + '): look at the symbol next to the figure in the PDF by eye'
+            page_all = views[0]      # a link that leads to the wrong paper: the entry's year / DOI should appear on the page that was read
+            if s.get('year') and str(s['year']) not in page_all: r['year_warn'] = True; r['note'] += f" · WARN: the year {s['year']} does not appear on this page: is it the right paper/edition?"
+            if s.get('doi') and str(s['doi']).lower().replace('https://doi.org/', '') not in page_all.lower(): r['doi_warn'] = True; r['note'] += f" · WARN: the DOI {s['doi']} does not appear on this page"
+            if r['ok'] and PDF_UNKNOWN['codes'] and re.search(r'[=<>∼~±≈≤≥+×−]', s['quote']): r['note'] += ' · NOTE: this PDF has symbol(s) that could not be read (' + ', '.join(sorted(PDF_UNKNOWN['codes'])) + '): look at the symbol next to the figure in the PDF by eye'; r['eye'] = True
             if r['ok'] and TLS_FALLBACK['used']: r['note'] += ' · NOTE: the site\'s TLS certificate chain could not be verified on this computer; content matched anyway'
     except Exception as e: r.update(ok=False, note=f'could not open the link: {type(e).__name__} {str(e)[:80]}')
     return r
@@ -269,26 +274,93 @@ def check(P, online=False):
     unused = [s.get('id') for s in data['sources'] if s.get('id') not in used]
     if unused: warns.append(f'sources not used by any line: {unused}')
     if demo: warns.append('DEMO project: sources are placeholders, nothing was verified')
+    for sid in dict.fromkeys(used):
+        au = (by.get(sid) or {}).get('auto') or {}
+        if au.get('year_warn'): warns.append(f"{sid}: the year {by[sid].get('year')} was not found on the page that was read (check that the link is the right paper)")
+        if au.get('doi_warn'): warns.append(f"{sid}: the DOI {by[sid].get('doi')} was not found on the page that was read")
     for w in warns: print('WARN  ' + w)
     for e in errs: print('ERROR ' + e)
+    if any('not verified' in e for e in errs): print('HINT  sources that could not be confirmed automatically go to the person with their links:  sources.py handoff <project>')
     print(f'SOURCES {"FAILED" if errs else "OK"}: {len(used)} sources used, {len(errs)} errors, {len(warns)} warnings'); return 1 if errs else 0
+
+def scholar(q): return 'https://scholar.google.com/scholar?q=' + urllib.parse.quote(' '.join(str(q).split()[:18]))
+
+def handoff(P):
+    """HAND-OFF: everything the machine could NOT confirm, as a list the person can check by hand:
+    the narrator's text that states the claim + every link + the exact quote to look for + why the automatic check stopped.
+    Written to <project>/data/manual_check.md and printed. Claude gives this list to the person (never skips, never guesses, never marks it confirmed itself)."""
+    S = json.loads((P / 'script.json').read_text(encoding='utf-8')); data = load(P) or {'sources': []}
+    lines_of = {}
+    for i, l in enumerate(S['lines']):
+        for sid in l.get('src', []): lines_of.setdefault(sid, []).append((i, l.get('text', '')))
+    out, n = [], 0
+    for s in data['sources']:
+        if s.get('demo') or s.get('manual'): continue
+        auto = s.get('auto') or {}
+        eye = auto.get('ok') and auto.get('eye')
+        if auto.get('ok') and not eye: continue
+        n += 1
+        if eye: why = 'الگوریتم متن را پیدا کرد، اما یک نماد ریاضی داخل PDF خوانده نشد؛ نماد کنار عدد را با چشم نگاه کن. ' + auto.get('note', '')
+        elif not auto: why = 'هنوز بررسی خودکار اجرا نشده (یا نتیجه‌اش از sources.json پاک شده؛ sources.py verify را اجرا کن).'
+        else: why = auto.get('note', 'نامشخص')
+        links = [s.get('url', '')] + list(s.get('alt_urls') or [])
+        if s.get('doi'): links.append('https://doi.org/' + str(s['doi']).replace('https://doi.org/', ''))
+        links = [u for i, u in enumerate(links) if u and u not in links[:i]]
+        out.append(f"### {s['id']} — {s.get('who', '')} ({s.get('year', '')})")
+        out.append(f"- **چرا دستی؟** {why}")
+        if lines_of.get(s['id']):
+            out.append('- **متنی که در ویدیو گفته می‌شود و به این منبع تکیه دارد:**')
+            for i, tx in lines_of[s['id']]: out.append(f"  - (خط {i}) {tx}")
+        out.append(f"- **ادعا:** {s.get('claim', '')}")
+        out.append(f"- **عددِ مورد نظر:** {s.get('figure', '')}")
+        out.append(f"- **جمله‌ی دقیقِ منبع (در صفحه یا PDF با Ctrl+F دنبالش بگرد):** «{s.get('quote', '')}»")
+        out.append('- **لینک‌ها:**')
+        for u in links: out.append(f"  - {u}")
+        out.append(f"  - جست‌وجوی همان جمله در Google Scholar: {scholar(s.get('quote', ''))}")
+        out.append('- **اگر درست بود:** بنویس «' + s['id'] + ' تأیید شد» (و اگر لینک بهتری دیدی بفرست)؛ Claude `manual=true` و `manual_note` را ثبت می‌کند. **اگر عدد یا جمله فرق داشت:** بنویس چه دیدی تا متن ویدیو اصلاح شود.')
+        out.append('')
+    head = '# موارد نیازمند تأیید دستی\n\n' + (f'{n} منبع را خودکار نتوانستم تأیید کنم. برای هر کدام: متنی که باید تأیید شود + لینک‌ها آمده است.\n' if n else 'همه‌ی منبع‌ها یا خودکار تأیید شده‌اند یا دستی تأیید شده‌اند؛ چیزی برای بررسی نیست.\n') + '\n'
+    txt = head + '\n'.join(out)
+    (P / 'data').mkdir(exist_ok=True); (P / 'data' / 'manual_check.md').write_text(txt, encoding='utf-8')
+    print(txt); print(f'HANDOFF: {n} source(s) need a human check (list saved in data/manual_check.md)'); return n
+
+def confirm(P, sid, note):
+    """Record a human confirmation: manual=true + manual_note (what was checked, by whom, when). Only after the person said so."""
+    data = load(P); s = next((x for x in (data or {'sources': []})['sources'] if x.get('id') == sid), None)
+    if not s: raise SystemExit(f'unknown source id {sid}')
+    s['manual'] = True; s['manual_note'] = f"{note} (تأیید دستی توسط صاحب کانال، {datetime.date.today().isoformat()})"
+    (P / 'sources.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8'); print(f'{sid}: confirmed by hand → {s["manual_note"]}')
 
 def init(P):
     f = P / 'sources.json'
     if f.exists(): print('sources.json already exists'); return
     f.write_text(json.dumps({'sources': [{'id': 's1', 'figure': '54%', 'claim': 'what the figure says, in one sentence', 'what_fa': 'فراتحلیل', 'say': ['how the narrator says the name', 'another wording he/she uses'], 'show': 'name as shown on the card', 'who': 'authors / organisation (full)', 'year': 2006, 'url': 'https://...', 'quote': 'exact text copied from the page that contains the figure', 'manual': False, 'manual_note': ''}]}, ensure_ascii=False, indent=2), encoding='utf-8'); print('created', f)
 
-def describe(P):
+def describe(P, compact=False):
     data = load(P) or {'sources': []}; S = json.loads((P / 'script.json').read_text(encoding='utf-8')); used = [sid for l in S['lines'] for sid in l.get('src', [])]
-    print('منابع:'); seen = set()
+    by = {x['id']: x for x in data['sources']}; seen = []
     for sid in used:
-        s = next((x for x in data['sources'] if x['id'] == sid), None)
-        if s and sid not in seen: seen.add(sid); print(f"• {s['who']} ({s['year']}) — {s['claim'] if 'claim' in s else s['what_fa']} — {s['url']}")
+        if sid in by and sid not in seen: seen.append(sid)
+    print('منابع:')
+    if not compact:
+        for sid in seen: s = by[sid]; print(f"• {s['who']} ({s['year']}) — {s['claim'] if 'claim' in s else s['what_fa']} — {s['url']}")
+        return
+    groups = {}
+    for sid in seen: groups.setdefault(by[sid].get('what_fa', ''), []).append(by[sid])
+    for kind, items in groups.items():
+        print(f"\n{kind}:")
+        for s in sorted(items, key=lambda x: (str(x.get('who', '')), str(x.get('year', '')))):
+            j = f" · {s['journal']}" if s.get('journal') else ''
+            print(f"• {s['who']} ({s['year']}){j} — {s.get('url', '')}")
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['init', 'check', 'verify', 'describe']); ap.add_argument('project'); ap.add_argument('--online', action='store_true'); a = ap.parse_args(); P = Path(a.project)
+    ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['init', 'check', 'verify', 'describe', 'handoff', 'confirm']); ap.add_argument('project'); ap.add_argument('extra', nargs='*'); ap.add_argument('--online', action='store_true'); ap.add_argument('--compact', action='store_true'); a = ap.parse_args(); P = Path(a.project)
     if a.cmd == 'init': init(P)
     elif a.cmd == 'check': raise SystemExit(check(P, a.online))
     elif a.cmd == 'verify':
         d = load(P); raise SystemExit(0 if d and verify(P, d) == len([s for s in d['sources'] if not s.get('demo')]) else 1)
-    else: describe(P)
+    elif a.cmd == 'handoff': raise SystemExit(0 if handoff(P) == 0 else 2)
+    elif a.cmd == 'confirm':
+        if len(a.extra) < 2: raise SystemExit('usage: sources.py confirm <project> <id> "what was checked"')
+        confirm(P, a.extra[0], ' '.join(a.extra[1:]))
+    else: describe(P, a.compact)

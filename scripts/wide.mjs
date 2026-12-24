@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 // Cross-platform command line for the skill (Windows PowerShell / macOS / Linux).
+//   node wide.mjs handoff [<project>] [--note ".."]   HANDOFF.md for a new chat (progress, next step, rules, notes); handoff --dev [--run-tests] updates DEVELOPMENT.md's state
+//   node wide.mjs prefer "<rule>"           record a taste / rule of the channel owner (channel/rules/preferences.md)
+//   node wide.mjs test [--dev]               the skill's own tests
+//   node wide.mjs thumbnail <project>        the YouTube thumbnail (1280x720) from <project>/thumb.json, in the style's fonts and colours
+//   node wide.mjs run <script> [args]        run a node script of the kit by name (render_parts, snap, capture ...)
 //   node wide.mjs doctor [--json]            what is installed on this computer and the exact command / link to install what is missing (run this FIRST)
 //   node wide.mjs issue add "<problem>" --status "<status>" | issue list [--open]   the problem log (references/known-issues.md), written in UTF-8
 //   node wide.mjs setup                      one-time setup: checks Node 22+, ffmpeg, a browser; builds the Python env; downloads the Persian timing model
@@ -183,6 +188,101 @@ function issue([sub, ...a]) {
   fs.writeFileSync(file, dd.t.join('\n').replace(/\s*$/, '\n'), 'utf8'); console.log(`${msg} in ${file}${local ? '\nNOTE: the skill folder is read-only here, so the entry went to this local file: give it to the skill owner to merge into references/known-issues.md' : ''}`);
 }
 
+
+// ---- handoff: everything a NEW chat needs to continue (a video, or the development of the skill itself). Written in UTF-8, the person's own notes are kept between regenerations.
+const NOTES_B = '<!-- NOTES:BEGIN -->', NOTES_E = '<!-- NOTES:END -->';
+const keepNotes = (old, add) => { const m = old && old.includes(NOTES_B) && old.includes(NOTES_E) ? old.slice(old.indexOf(NOTES_B) + NOTES_B.length, old.indexOf(NOTES_E)).trim() : ''; return [m, add ? `- ${new Date().toISOString().slice(0, 10)}: ${add}` : ''].filter(Boolean).join('\n') || '- (nothing yet: use `handoff --note "..."`)'; };
+const probeSec = (f) => { const r = run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]); return r.status === 0 ? parseFloat(r.stdout) : null; };
+const cfgVersion = () => { try { return readJson(path.join(SKILL, 'skill.config.json')).version; } catch { return '?'; } };
+function handoff(args) {
+  const noteI = args.indexOf('--note'), note = noteI >= 0 ? args[noteI + 1] : '';
+  if (args.includes('--dev')) return devHandoff(note, args.includes('--run-tests'));
+  const proj = path.resolve(args[0] && !args[0].startsWith('--') ? args[0] : '.'), f = (x) => path.join(proj, x), has = (x) => fs.existsSync(f(x)), J = (x) => { try { return readJson(f(x)); } catch { return null; } };
+  if (!has('script.json') || !has('style.json')) { console.error('this is not a video project folder (no script.json / style.json). For the skill itself:  node scripts/wide.mjs handoff --dev'); process.exit(2); }
+  const sc = J('script.json'), man = J('style.json'), ch = channel(), L = sc.lines || [], words = L.filter((l) => !l.silent).reduce((a, l) => a + l.text.split(/\s+/).filter(Boolean).length, 0);
+  const so = (J('sources.json') || {}).sources || [], real = so.filter((x) => !x.demo), manual = real.filter((x) => x.manual).length, auto = real.filter((x) => !x.manual && x.auto && x.auto.ok).length, todo = real.length - manual - auto;
+  const lines = J('data/lines.json'), parts = has('renders/parts') ? fs.readdirSync(f('renders/parts')).filter((x) => /\.mp4$/.test(x) && !/\.v\.mp4$/.test(x)) : [], rend = has('renders') ? fs.readdirSync(f('renders')) : [];
+  const finals = rend.filter((x) => /\.mp4$/.test(x)), shotsTxt = has('src/shots.js') ? fs.readFileSync(f('src/shots.js'), 'utf8') : '', nShots = new Set([...shotsTxt.matchAll(/['"](S\d{2,3})['"]/g)].map((m) => m[1])).size;
+  const demo = /نمونه‌ی نمایشی/.test(sc.title || '') || (so.length && so.every((x) => x.demo));
+  const steps = [
+    ['Script written (not the demo)', !demo && L.length > 14, `${L.length} lines, ${words} spoken words, ${(sc.chapters || []).length} chapters`],
+    ['Sources confirmed', real.length > 0 && todo === 0, `${real.length} sources: ${auto} verified by the machine, ${manual} by hand, ${todo} still unconfirmed` + (todo ? '  -> `py sources handoff .`' : '')],
+    ['Line ids (stable references)', L.length > 0 && L.every((l) => l.id), `${L.filter((l) => l.id).length}/${L.length} lines have an id`],
+    ['Shots written (src/shots.js)', nShots > 14 && !/نمونه‌ی نمایشی/.test(shotsTxt), `${nShots} shots`],
+    ['Recording pack handed out', has('renders/recording/recording-script.html'), 'renders/recording/recording-script.html'],
+    ['Voice recorded and aligned', !!lines && lines.estimated === false, lines ? (lines.estimated ? 'timing is still ESTIMATED (no recording aligned yet)' : 'timing from the recording') : 'no data/lines.json'],
+    ['Parts rendered', parts.length > 0, `${parts.length} part file(s)`],
+    ['Final video', finals.some((x) => !/_draft|^t\./.test(x)), finals.map((x) => { const d = probeSec(f('renders/' + x)); return `${x}${d ? ` (${d.toFixed(0)} s)` : ''}`; }).join(', ') || 'none'],
+    ['Subtitles', has('renders/subs/fa.srt'), 'renders/subs/fa.srt, fa.vtt'],
+    ['Thumbnail', has('renders/thumbnail.png'), has('renders/thumbnail.png') ? 'renders/thumbnail.png' : 'thumb.json + assets/thumb-art.png -> `thumbnail`'],
+  ];
+  const nextI = steps.findIndex((x) => !x[1]), win = process.platform === 'win32', w = win ? '.\\wide.cmd' : './wide.sh';
+  const NEXT = ['write script.json (SKILL.md stage 1-3)', `\`${w} py sources verify .\` then \`${w} py sources handoff .\``, `\`${w} py line_ids .\``, 'write src/shots.js, then check (see below)', `\`${w} py recording_sheet .\` and give the HTML to the person`, `\`${w} py words .\` --audio <the recording>` , `\`${w} run render_parts . renders/final.mp4 --jobs 3\``, `\`${w} run render_parts . renders/final.mp4 --jobs 3\``, `\`${w} py srt .\``, `\`${w} thumb-prompt .\` then \`${w} thumbnail .\``];
+  let prefs = ''; try { prefs = fs.readFileSync(path.join(SKILL, 'channel', 'rules', 'preferences.md'), 'utf8').split('\n').filter((l) => /^- /.test(l)).join('\n'); } catch {}
+  let localIssues = ''; try { localIssues = fs.readFileSync(f('known-issues-local.md'), 'utf8').split('\n').filter((l) => /^\| L?\d+ \|/.test(l)).join('\n'); } catch {}
+  const out = `# Hand-off: ${sc.title || path.basename(proj)}
+
+_Generated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} by \`node scripts/wide.mjs handoff\`. Re-run it before every new chat: the notes below are kept, everything else is rewritten from the files._
+
+## Where things are
+- Project folder: \`${proj}\`
+- Skill folder: \`${SKILL}\` (version ${cfgVersion()}); style: **${man.name}** (\`${man.id}\`); channel: ${ch.brand ? '**' + ch.brand + '**' : '_not configured_'}${ch.configured ? '' : ' (channel/channel.json is not filled in yet)'}
+- Commands from the project folder: \`${w} <command>\` (see SKILL.md and \`references/requirements.md\`)
+
+## Progress
+${steps.map(([n, done, d], i) => `- [${done ? 'x' : ' '}] ${n}: ${d}${i === nextI ? '   **<- you are here**' : ''}`).join('\n')}
+
+## Next step
+${nextI < 0 ? 'Everything is done: publish (the delivery package: titles, description, pinned comment).' : NEXT[nextI]}
+Before rendering: \`node tools/capture.mjs check\` (also checks that no text leaves the picture), \`node tools/capture.mjs purity\`, \`node tools/variety_lint.mjs --expect ${nShots || 'N'}\`.
+
+## The owner's rules (channel/rules/preferences.md)
+${prefs || '_none recorded yet: when the person states a taste or a rule, record it at once with `node scripts/wide.mjs prefer "<rule>"`_'}
+Script rules: \`channel/rules/script-rules.md\`.
+
+## Problems met in this project
+${localIssues || '_none in known-issues-local.md_'}
+Open problems of the skill itself: \`node scripts/wide.mjs issue list --open\`.
+
+## Notes (kept between regenerations)
+${NOTES_B}
+${keepNotes(has('HANDOFF.md') ? fs.readFileSync(f('HANDOFF.md'), 'utf8') : '', note)}
+${NOTES_E}
+
+## How to continue in a new chat
+1. Upload the skill folder (zip) and this project's \`HANDOFF.md\`, \`script.json\`, \`sources.json\` and \`src/shots.js\` (the audio is not needed to continue the script or the shots).
+2. Say: «continue from HANDOFF.md». Claude reads SKILL.md, the rules above and the progress list, and starts at «you are here».
+`;
+  fs.writeFileSync(f('HANDOFF.md'), out, 'utf8'); console.log(f('HANDOFF.md') + `\nnext: ${nextI < 0 ? 'publish' : steps[nextI][0]}`);
+}
+function devHandoff(note, runTests) {
+  const dev = path.join(SKILL, 'DEVELOPMENT.md'); if (!fs.existsSync(dev)) { console.error('DEVELOPMENT.md is missing'); process.exit(2); }
+  const old = fs.readFileSync(dev, 'utf8'), git = (a) => { const r = run('git', ['-C', SKILL, ...a]); return r.status === 0 ? r.stdout.trim() : ''; };
+  const iss = (() => { try { const t = fs.readFileSync(path.join(SKILL, 'references', 'known-issues.md'), 'utf8').split('\n'), o = t.findIndex((l) => /^## Open/.test(l)), x = t.findIndex((l) => /^## Fixed/.test(l)); return t.slice(o + 1, x < 0 ? undefined : x).filter((l) => /^\| \d+ \|/.test(l)).map((l) => { const c = l.split(' | '); return `- #${c[0].replace(/\D/g, '')} ${c[1].replace(/\*\*/g, '').slice(0, 110)}`; }); } catch { return []; } })();
+  const ch = (() => { const t = fs.readFileSync(path.join(SKILL, 'CHANGELOG.md'), 'utf8'), i = t.indexOf('\n## '), j = t.indexOf('\n## ', i + 1); return t.slice(i + 1, j < 0 ? undefined : j).trim(); })();
+  let tests = '_not run (use `handoff --dev --run-tests`)_'; if (runTests) { const r = run(process.execPath, [path.join(SKILL, 'tests', 'run.mjs')]); tests = /TESTS PASSED/.test(r.stdout) ? 'TESTS PASSED (default suites)' : 'TESTS FAILED: run `node scripts/wide.mjs test` and read the output'; }
+  const m = old.match(/<!-- SESSIONS:BEGIN -->([\s\S]*?)<!-- SESSIONS:END -->/), sessions = [m ? m[1].trim() : '', note ? `- ${new Date().toISOString().slice(0, 10)}: ${note}` : ''].filter(Boolean).join('\n');
+  const state = `${'<!-- STATE:BEGIN -->'}
+_Generated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} by \`node scripts/wide.mjs handoff --dev\`._
+- Version: **${cfgVersion()}**${git(['rev-parse', '--short', 'HEAD']) ? `; git HEAD ${git(['rev-parse', '--short', 'HEAD'])}, ${git(['status', '--porcelain']).split('\n').filter(Boolean).length} uncommitted file(s)` : ' (no git repository here)'}
+- Styles: ${listStyles().map((x) => x.id).join(', ')}
+- Tests: ${tests}
+- Open issues (${iss.length}):
+${iss.join('\n') || '_none_'}
+
+Latest CHANGELOG entry:
+${ch}
+${'<!-- STATE:END -->'}`;
+  let out = old.replace(/<!-- STATE:BEGIN -->[\s\S]*?<!-- STATE:END -->/, state).replace(/<!-- SESSIONS:BEGIN -->[\s\S]*?<!-- SESSIONS:END -->/, `<!-- SESSIONS:BEGIN -->\n${sessions || '- (none yet)'}\n<!-- SESSIONS:END -->`);
+  fs.writeFileSync(dev, out, 'utf8'); console.log('updated ' + dev + `  (version ${cfgVersion()}, ${iss.length} open issues)`);
+}
+function prefer(args) {   // record a taste / rule of the person at once, so every later chat knows it
+  const rule = args.filter((x) => !x.startsWith('--')).join(' ').trim(); if (!rule) { console.error('usage: prefer "<the rule or taste the person stated>"'); process.exit(2); }
+  const f = path.join(SKILL, 'channel', 'rules', 'preferences.md'); let w = f; try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.accessSync(path.dirname(f), fs.constants.W_OK); } catch { w = path.resolve('preferences-local.md'); }
+  if (!fs.existsSync(w)) fs.writeFileSync(w, '# The channel owner\'s rules and tastes\nOne line each, newest last. Claude reads this before writing anything and records every new rule at once (`node scripts/wide.mjs prefer "..."`).\n\n');
+  fs.writeFileSync(w, fs.readFileSync(w, 'utf8').replace(/\s*$/, '\n') + `- ${rule.replace(/\s*\n\s*/g, ' ')}  (${new Date().toISOString().slice(0, 10)})\n`, 'utf8'); console.log('recorded in ' + w);
+}
+
 // ---- wrappers written into every new project: .\wide.cmd or .\wide.ps1 or ./wide.sh runs this skill's command line from the project folder
 function writeWrappers(dst) {
   const S = SKILL;
@@ -190,9 +290,30 @@ function writeWrappers(dst) {
   fs.writeFileSync(path.join(dst, 'wide.ps1'), `# Runs the wide-explainer skill's command line from this project folder:  .\\wide.ps1 <command> ...\n# If PowerShell says scripts are disabled, use  .\\wide.cmd  instead, or run once:  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned\n$skill = $env:WIDE_SKILL; if (-not $skill) { $skill = '${S.replace(/'/g, "''")}' }\n$cli = Join-Path $skill 'scripts/wide.mjs'\nif (-not (Test-Path $cli)) { Write-Host "The skill folder was not found: $skill" -ForegroundColor Red; Write-Host "Set it with:  $env:WIDE_SKILL = 'C:\\path\\to\\wide-explainer-fa'"; exit 1 }\nif (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host 'Node.js was not found. Install it:  winget install -e --id OpenJS.NodeJS.LTS  then open a NEW PowerShell window' -ForegroundColor Red; exit 1 }\n& node $cli @args\nexit $LASTEXITCODE\n`);
   fs.writeFileSync(path.join(dst, 'wide.sh'), `#!/usr/bin/env sh\n# Runs the wide-explainer skill's command line from this project folder:  ./wide.sh <command> ...\nSKILL="\${WIDE_SKILL:-${S.replace(/"/g, '\\"')}}"\n[ -f "$SKILL/scripts/wide.mjs" ] || { echo "The skill folder was not found: $SKILL (set WIDE_SKILL=/path/to/wide-explainer-fa)"; exit 1; }\ncommand -v node >/dev/null 2>&1 || { echo "Node.js was not found: https://nodejs.org/en/download"; exit 1; }\nexec node "$SKILL/scripts/wide.mjs" "$@"\n`, { mode: 0o755 });
 }
+// ---- a ready prompt for the image model: the picture of the thumbnail, WITHOUT any text, in the style's palette
+async function thumbPrompt(args) {
+  const proj = path.resolve(args[0] && !args[0].startsWith('--') ? args[0] : '.'), i = args.indexOf('--subject'), subject = i >= 0 ? args[i + 1] : '<one sentence: what the video is about and the one thing the picture must show>';
+  let man = {}; try { man = readJson(path.join(proj, 'style.json')); } catch { console.error('run this on a project folder (it has style.json)'); process.exit(2); }
+  const { THEME: H } = await import(pathToFileURL(path.join(proj, 'src', 'theme.js')).href), T = H.T;
+  console.log(`Image prompt (paste into the image model; the title is added afterwards by the kit, so the picture must contain NO text):\n
+16:9 horizontal image, 1792x1024 or larger. Subject: ${subject}.
+Style: clean editorial illustration, flat shapes with soft light, strong silhouette, one clear focal subject, high contrast so it still reads at 200 px wide.
+Palette: a deep ${man.name || 'dark'} background (${T.night}, ${T.navy}), light details (${T.fog}), exactly ONE accent colour ${T.amber} used sparingly; avoid other bright colours.
+Composition: keep the TOP 40% of the picture calm and darker (the title goes there), keep the BOTTOM-RIGHT corner empty (YouTube's duration badge covers it), put the subject slightly left of centre.
+NO text, NO letters, NO numbers, NO logos, NO watermarks anywhere in the picture. No real, identifiable person's face, except my own when I attach my own photo as the reference; describe any other figure as an imaginary type (e.g. an elderly psychotherapist).
+
+Then: save it as assets/thumb-art.png, set "art" in thumb.json, and run:  node scripts/wide.mjs thumbnail ${proj}`);
+}
+// inside a video project, its own tools/ win: capture.mjs and variety_lint.mjs work on the folder they sit in, so the kit's copy would check the demo instead
+const inProject = (sc, ext) => (sc && fs.existsSync('script.json') && fs.existsSync('tools') ? [path.resolve('tools', sc), path.resolve('tools', sc + ext)] : []);
 const [cmd, ...rest] = process.argv.slice(2);
-if (cmd === 'setup') setup(); else if (cmd === 'new') newVideo(rest); else if (cmd === 'styles') await stylesCmd(rest); else if (cmd === 'preview') preview(rest); else if (cmd === 'selftest') selftest(rest); else if (cmd === 'promote') promote(rest); else if (cmd === 'doctor') doctor(rest); else if (cmd === 'issue') issue(rest);
+if (cmd === 'setup') setup(); else if (cmd === 'new') newVideo(rest); else if (cmd === 'styles') await stylesCmd(rest); else if (cmd === 'preview') preview(rest); else if (cmd === 'selftest') selftest(rest); else if (cmd === 'promote') promote(rest); else if (cmd === 'handoff') handoff(rest); else if (cmd === 'prefer') prefer(rest); else if (cmd === 'test') { const r = spawnSync(process.execPath, [path.join(SKILL, 'tests', 'run.mjs'), ...rest], { stdio: 'inherit' }); process.exit(r.status ?? 1); }
+else if (cmd === 'thumb-prompt') thumbPrompt(rest); else if (cmd === 'thumbnail') { const r = spawnSync(process.execPath, [path.join(SKILL, 'scripts', 'thumbnail.mjs'), ...rest], { stdio: 'inherit' }); process.exit(r.status ?? 1); }
+else if (cmd === 'run') {   // run a node script of the kit by name:  run render_parts <project> out.mp4 ...   (scripts/ and engine/tools/)
+  const [sc, ...ar] = rest, f = [sc, ...inProject(sc, '.mjs'), path.join(SKILL, 'scripts', sc), path.join(SKILL, 'scripts', sc + '.mjs'), path.join(ENGINE, 'tools', sc), path.join(ENGINE, 'tools', sc + '.mjs')].find((q) => q && fs.existsSync(q) && fs.statSync(q).isFile());
+  if (!f) { console.error('no such script: ' + sc); process.exit(2); } const r = spawnSync(process.execPath, [f, ...ar], { stdio: 'inherit' }); process.exit(r.status ?? 1); }
+else if (cmd === 'doctor') doctor(rest); else if (cmd === 'issue') issue(rest);
 else if (cmd === 'py') {   // the script may be given as a path, or by name: `py sources check .` finds scripts/sources.py (also engine/tools)
-  const [sc, ...ar] = rest, cand = sc && !sc.startsWith('-') ? [sc, path.join(SKILL, 'scripts', sc), path.join(SKILL, 'scripts', sc + '.py'), path.join(ENGINE, 'tools', sc), path.join(ENGINE, 'tools', sc + '.py')] : [];
+  const [sc, ...ar] = rest, cand = sc && !sc.startsWith('-') ? [sc, ...inProject(sc, '.py'), path.join(SKILL, 'scripts', sc), path.join(SKILL, 'scripts', sc + '.py'), path.join(ENGINE, 'tools', sc), path.join(ENGINE, 'tools', sc + '.py')] : [];
   const f = cand.find((q) => fs.existsSync(q) && fs.statSync(q).isFile()), r = spawnSync(venvPy() || (findPython() || ['python'])[0], f ? [f, ...ar] : rest, { stdio: 'inherit', env: UTF }); process.exit(r.status ?? 1); }
 else { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 8).join('\n').replace(/^\/\/ ?/gm, '')); process.exit(cmd ? 2 : 0); }

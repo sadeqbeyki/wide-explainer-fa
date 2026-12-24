@@ -2,7 +2,7 @@
 //   node tools/capture.mjs check                         boot, list shots + captions, report errors
 //   node tools/capture.mjs cues                          write data/cues.json (the sound cues, for tools/mix.py)
 //   node tools/capture.mjs sheet review/all.jpg [step=0.5] [cols=9]   contact sheet, a frame every `step` s, time-stamped
-//   node tools/capture.mjs frames review/full "1.2,8.4"  full-size JPEGs of those times
+//   node tools/capture.mjs frames review/full "1.2,8.4"  full-size JPEGs of those times (seconds; keep the quotes in PowerShell)
 //   node tools/capture.mjs video renders/out.mp4 [start end] [--draft]   the film (24 fps; FPS=30 for 30) with data/mix.wav if it exists
 //   node tools/capture.mjs thumb review/thumb.jpg <t> "عنوان کوتاه" ["زیرعنوان"]   YouTube thumbnail 1280x720 (frame + big title)
 //   node tools/capture.mjs purity [n=60]                 frames must depend only on their time: draws n times forward and backward and compares pixels (finds leaked canvas state)
@@ -75,6 +75,10 @@ async function openPage(port) {
 const jpg = (d) => Buffer.from(d.slice(d.indexOf(',') + 1), 'base64');
 const FRAME = (t, q, label) => `(() => { const d = OP.frame(${t}, ${q}); ${label ? `const cv = document.getElementById('cv'), c = cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.fillStyle = '#000'; c.fillRect(0, 0, 250, 86); c.fillStyle = '#fff'; c.font = '700 60px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('${(+t).toFixed(2)}', 14, 64); return cv.toDataURL('image/jpeg', ${q});` : 'return d;'} })()`;
 
+const frameTimes = rest.slice(1).join(',').split(/[,\s]+/).filter(Boolean).map(Number);   // PowerShell splits an unquoted 1.2,8.4 into two arguments
+if (mode === 'frames' && (!rest[0] || /^[\d.,\s]+$/.test(rest[0]) || !frameTimes.length || !frameTimes.every(Number.isFinite))) {
+  console.log('usage: frames <folder> <t1,t2,...>   (full-size JPEGs of those seconds)\n  e.g.  node tools/capture.mjs frames review/full "1.2,8.4"'); process.exit(2);
+}
 const srv = await serve(mode === 'preview' ? 8765 : 0), port = srv.address().port;
 if (mode === 'preview') { console.log(`open http://127.0.0.1:${port}/  (Ctrl+C to stop)`); }
 else {
@@ -85,7 +89,24 @@ else {
       console.log(`duration ${dur.toFixed(2)} s`);
       for (const s of await P.ev('OP.shots()')) console.log(`${s.id.padEnd(5)} ${s.at.toFixed(2).padStart(6)} → ${s.end.toFixed(2).padStart(6)}  (${(s.end - s.at).toFixed(2)} s)  ${s.note}`);
       console.log('captions:'); for (const c of await P.ev('OP.captions()')) console.log(`  ${c.s.toFixed(2).padStart(6)}–${c.e.toFixed(2).padEnd(6)} ${c.text}`);
-      let bad = 0; for (let t = 0; t < dur; t += 0.25) { try { await P.ev(`OP.draw(${t})`); } catch (e) { bad++; console.log(`ERROR at ${t.toFixed(2)}: ${e.message.split('\n')[0]}`); } }
+      // text safety: every fillText on the picture is measured after the current transform (zoom included); text that leaves the picture is an ERROR, text closer than 3 % to an edge a WARNING (--no-safe skips this)
+      const safe = !process.argv.includes('--no-safe');
+      if (safe) await P.ev(`(() => { const C = CanvasRenderingContext2D.prototype, F = C.fillText, cv = document.getElementById('cv'); window.__probe = []; window.__on = false; window.__t = 0;
+        C.fillText = function (txt, x, y) { try { if (window.__on && this.canvas === cv && this.globalAlpha > 0.12 && String(txt).trim()) { const m = this.measureText(String(txt)), w = m.width, asc = m.actualBoundingBoxAscent || 20, des = m.actualBoundingBoxDescent || 6, al = this.textAlign, rtl = this.direction === 'rtl', right = al === 'right' || (al === 'start' && rtl) || (al === 'end' && !rtl), x0 = right ? x - w : al === 'center' ? x - w / 2 : x, T = this.getTransform();
+          const pts = [[x0, y - asc], [x0 + w, y - asc], [x0, y + des], [x0 + w, y + des]].map(([px, py]) => [T.a * px + T.c * py + T.e, T.b * px + T.d * py + T.f]), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+          window.__probe.push({ t: window.__t, s: String(txt).slice(0, 36), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }); } } catch (e) {} return F.apply(this, arguments); }; })()`);
+      let bad = 0; for (let t = 0; t < dur; t += 0.25) { try { await P.ev(`window.__t = ${t}; window.__on = ${safe}; OP.draw(${t}); window.__on = false;`); } catch (e) { bad++; console.log(`ERROR at ${t.toFixed(2)}: ${e.message.split('\n')[0]}`); } }
+      if (safe) {
+        const sh = await P.ev('OP.shots()'), CW = await P.ev("document.getElementById('cv').width"), CH = await P.ev("document.getElementById('cv').height"), k = CW / 1920, worst = new Map();
+        for (const b of await P.ev('window.__probe')) {
+          const shot = sh.find((x) => b.t >= x.at && b.t < x.end); if (!shot || b.t - shot.at < 0.9 || shot.end - b.t < 0.15) continue;   // not while the shot is still animating in or out
+          const over = [['left', -b.x0], ['right', b.x1 - CW], ['top', -b.y0], ['bottom', b.y1 - CH]].map(([n, v]) => [n, v / k]).filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1])[0];
+          const near = [['left', 0.03 * CW - b.x0], ['right', b.x1 - 0.97 * CW], ['top', 0.03 * CH - b.y0], ['bottom', b.y1 - 0.97 * CH]].map(([n, v]) => [n, v / k]).filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1])[0];
+          const key = shot.id + '|' + b.s; const cur = worst.get(key); const sev = over ? 2 : near ? 1 : 0; if (sev && (!cur || sev > cur.sev || (sev === cur.sev && (over || near)[1] > cur.px))) worst.set(key, { sev, shot, text: b.s, side: (over || near)[0], px: (over || near)[1], t: b.t });
+        }
+        for (const w of [...worst.values()].sort((p, q) => q.sev - p.sev || p.shot.at - q.shot.at)) { if (w.sev === 2) bad++; console.log(`${w.sev === 2 ? 'ERROR' : 'WARN '} ${w.shot.id} at ${w.t.toFixed(2)} s: text «${w.text}» ${w.sev === 2 ? 'is CUT OFF at the ' + w.side + ' edge by' : 'is closer than 3 % to the ' + w.side + ' edge:'} ${Math.round(w.px)} px (1920 px scale)`); }
+        console.log(`text safety: ${[...worst.values()].filter((w) => w.sev === 2).length} cut off, ${[...worst.values()].filter((w) => w.sev === 1).length} near an edge`);
+      }
       for (const m of await P.ev('OP.misses ? OP.misses() : []')) { bad++; console.log(`ERROR word not found: «${m.word}» in line ${m.line}: that beat fell back to the line start + 0.6 s (a renamed person or a rewritten line: fix the word in shots.js)`); }
       if (P.logs.length) console.log(P.logs.join('\n'));
       console.log(`${(await P.ev('OP.shots()')).length} shots (give this number to: node tools/variety_lint.mjs --expect N)`);
@@ -97,7 +118,7 @@ else {
       console.log(`data/cues.json: ${cues.length} cues, ${dur.toFixed(2)} s`);
     } else if (mode === 'frames') {
       const dir = path.resolve(ROOT, rest[0] || 'review/frames'); fs.mkdirSync(dir, { recursive: true });
-      for (const t of (rest[1] || '0').split(',').map(Number)) { fs.writeFileSync(path.join(dir, `t${t.toFixed(2)}.jpg`), jpg(await P.ev(FRAME(t, 0.92)))); }
+      for (const t of frameTimes) { fs.writeFileSync(path.join(dir, `t${t.toFixed(2)}.jpg`), jpg(await P.ev(FRAME(t, 0.92)))); }
       console.log(dir);
     } else if (mode === 'sheet') {
       const out = path.resolve(ROOT, rest[0] || 'review/all.jpg'), step = +(rest[1] || 0.5), cols = +(rest[2] || 9);

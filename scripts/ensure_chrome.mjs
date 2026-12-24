@@ -7,6 +7,9 @@ const save = (p) => { fs.writeFileSync(path.join(FH, 'chrome-path'), p); console
 const cands = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'];
+// A Chromium that Playwright already installed (Claude's own sandbox has one in /opt/pw-browsers; ~/.cache/ms-playwright on a developer PC)
+const pwRoots = [process.env.PLAYWRIGHT_BROWSERS_PATH, '/opt/pw-browsers', path.join(os.homedir(), '.cache', 'ms-playwright'), path.join(os.homedir(), 'AppData', 'Local', 'ms-playwright'), path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright')].filter(Boolean);
+for (const root of pwRoots) { try { for (const d of fs.readdirSync(root).filter((x) => /^chromium-\d+$/.test(x)).sort().reverse()) for (const sub of ['chrome-linux64/chrome', 'chrome-linux/chrome', 'chrome-win64/chrome.exe', 'chrome-win/chrome.exe', 'chrome-mac/Chromium.app/Contents/MacOS/Chromium']) cands.push(path.join(root, d, sub)); } catch {} }
 const real = cands.find((p) => p && fs.existsSync(p));
 if (real) { save(real); process.exit(0); }
 if (process.platform !== 'linux') { console.error('No Chrome/Edge found. Install Google Chrome (google.com/chrome) or set CHROME=/path/to/chrome.'); process.exit(1); }

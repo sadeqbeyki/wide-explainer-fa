@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 — 2026-12-24
+Merge of the owner's tested copy and project (lie-1), and rows 49-62 of the owner's log. Row numbers below are in `references/known-issues.md`.
+- **Rendering:** every part carries a signature of the project (src, assets, data, FPS) and is drawn again when it differs; parts are test-decoded; the joined video is compared with the audio (49, 50).
+- **Checks:** `capture.mjs check` fails when text leaves the picture, after zoom (53). `frames` prints its usage and accepts times split by PowerShell (57).
+- **Thumbnail:** own tool (`thumbnail`, `thumb-prompt`, `thumb.json`), RTL two-colour title, 200 px preview (51, 52, 58-61).
+- **Sources:** merged `handoff` / `confirm` / `alt_urls`; year and DOI warnings; `describe --compact` (36, 56).
+- **Library:** `axis`, `cam`, `dotGrid`, `conclusionCard` (38, 41, 44, 45).
+- **Commands:** `doctor`, `issue add|close|list`, `handoff [--dev]`, `prefer`, `test`, `run`.
+- **Fix:** `run capture` / `run variety_lint` from a project checked the skill's demo instead of the project (73).
+- **Docs:** which command form to use where, UTF-8 reading in PowerShell, real render times (54, 55, 62).
+- **Tests:** `tests/` (static, engine for every style, Python units, browser tests).
+- **Fix:** a second `test` run failed on the `__pycache__` the first one had made.
+
 ## 0.4.0 — 2026-12-13
 - **Before anything else:** `wide.mjs doctor` (what is installed + exact PowerShell/brew/apt line and link for what is missing), `references/requirements.md`, and SKILL.md asks the person first. Project wrappers `wide.cmd` / `wide.ps1` / `wide.sh`; `py` takes script names.
 - **Problem log:** `wide.mjs issue add|list`, with the rule to log every new problem at once and read the open ones first.
@@ -11,7 +24,7 @@
 
 ## 0.3.0 — 2026-12-13
 - **Styles are now selectable.** New shared `engine/` + per-style `styles/<id>/` (`style.json`, `theme.js`, `STYLE.md`, preview). `wide.mjs styles` lists them (`--json`, `--check`), `new <name> --style <id>` is required when several are installed, `preview <id>` renders a style sheet. SKILL.md stage 0 makes Claude ask the person.
-- **Three new styles:** `midnight-mint`, `graphite-sky`, `plum-lavender` (contrast-checked, style sheets rendered in headless Chrome; no full video yet, see known-issues 37).
+- **Three new styles:** `midnight-mint`, `graphite-sky`, `plum-lavender` (contrast-checked, style sheets rendered in headless Chrome; no full video yet, see known-issues 69).
 - **Brand is configurable.** No hard-coded channel name; `channel/channel.json` (filled in on the first run) supplies the on-screen name and the call to action; the logo kind comes from the style. The author's own pack moved to `examples/toolemi-channel/`.
 - **Engine reads a theme** (`src/theme.js`): palette, tints, fonts, backgrounds, caption colours, thumbnail colours. Default style verified identical to the previous engine (262,153 recorded canvas calls, 0 differences).
 - **Fix (known-issues 33):** `sources.py check` now says when verify results are missing (e.g. `sources.json` replaced).
