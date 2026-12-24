@@ -49,15 +49,20 @@ Rules of that cycle:
 - The source gate stays strict: a figure is only accepted when its exact quote is on the page the check read, or the person confirmed it by hand (`confirm`).
 
 <!-- PENDING:BEGIN -->
-## In progress: nothing
-0.5.0 and 0.6.0 (claims gate, Word importer) are released (2026-12-24); 0.6.1 fixes what their Windows test of 0.5.0 showed. 0.6.2: PowerShell hint in wrappers. Next free row: 78. Wait for the owner's next issue log (their numbers: see `references/known-issues.md`; the next free number is 77).
-Open rows to look at next: 12 (needs a real draft of the owner), 36 and 72 (need the owner's Windows PC and real pages), 70 (demo overlap), 9 (custom logo).
-`conclusionCard`, `axis`, `cam`, `dotGrid` are in `engine/src/library/`; `cueGrid` / `cueTable` stay in the lie-1 project on purpose.
+## In progress: next release (0.7.0), agreed with the owner 2026-12-24
+The owner's working copy and git repository: their local clone of this folder (Windows, PowerShell 5.1). It is the source of truth: work on the copy they attach.
+State: 0.6.2 is released. 0.5.0 and 0.6.1 were tested by the owner on Windows (all passed; verify on lie-1 sources: 30 automatic, 12 by hand, 0 open). Not yet run there: claims gate, `import_docx`, 0.6.2 wrappers.
+
+To do, in this order:
+1. **Icon / character pack** for the engine (characters, poses, objects). Before building, look at what `core/` and `library/` already draw (`ic.*`, `art.*`) and ask the owner one question about the drawing style. Original drawings made in canvas code (or openly licensed with the licence recorded); no known characters or brand figures, no real people's likeness. Must follow each style's theme tokens, have a preview sheet the owner can open, and a test.
+2. **One complete video** made with the skill, as the real test of it. Needed from the owner: channel name (`channel/channel.json` is not configured), topic and draft (a real `.docx` also closes row 12), sources, voice recording or captions-only.
+
+Open rows: see `references/known-issues.md` (12 waits for the real draft). Next free row: 78. Keep the owner's row numbers.
 <!-- PENDING:END -->
 
 ## State (rewritten by `node scripts/wide.mjs handoff --dev [--run-tests] [--note "..."]`)
 <!-- STATE:BEGIN -->
-_Generated 2026-12-24 17:16 by `node scripts/wide.mjs handoff --dev`._
+_Generated 2026-12-24 17:43 by `node scripts/wide.mjs handoff --dev`._
 - Version: **0.6.2** (no git repository here)
 - Styles: graphite-sky, midnight-mint, plum-lavender, toolemi-wide
 - Tests: TESTS PASSED (default suites)
@@ -86,4 +91,6 @@ Latest CHANGELOG entry:
 - 2026-12-24: 0.5.0 released: all tests (static, engine+golden, 11 Python, 9 browser) passed on Linux; fixed run capture/variety_lint using the kit demo (row 73)
 - 2026-12-24: 0.6.0: claims gate (row 11), import_docx (row 12, waits for a real draft)
 - 2026-12-24: 0.6.1: verify page cache + HAND, S07 heading (rows 74-76); waiting for owner: a real Word draft (row 12)
+- 2026-12-24: owner's local clone is the source of truth; next chat: icon/character pack, then one full video
+- 2026-12-24: next chat: icon/character pack, then one full video
 <!-- SESSIONS:END -->
