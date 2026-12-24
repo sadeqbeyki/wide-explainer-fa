@@ -50,15 +50,15 @@ Rules of that cycle:
 
 <!-- PENDING:BEGIN -->
 ## In progress: nothing
-0.5.0 and 0.6.0 (claims gate, Word importer) are released (2026-12-24); 0.6.1 fixes what their Windows test of 0.5.0 showed. Next free row: 77. Wait for the owner's next issue log (their numbers: see `references/known-issues.md`; the next free number is 77).
+0.5.0 and 0.6.0 (claims gate, Word importer) are released (2026-12-24); 0.6.1 fixes what their Windows test of 0.5.0 showed. 0.6.2: PowerShell hint in wrappers. Next free row: 78. Wait for the owner's next issue log (their numbers: see `references/known-issues.md`; the next free number is 77).
 Open rows to look at next: 12 (needs a real draft of the owner), 36 and 72 (need the owner's Windows PC and real pages), 70 (demo overlap), 9 (custom logo).
 `conclusionCard`, `axis`, `cam`, `dotGrid` are in `engine/src/library/`; `cueGrid` / `cueTable` stay in the lie-1 project on purpose.
 <!-- PENDING:END -->
 
 ## State (rewritten by `node scripts/wide.mjs handoff --dev [--run-tests] [--note "..."]`)
 <!-- STATE:BEGIN -->
-_Generated 2026-12-24 16:52 by `node scripts/wide.mjs handoff --dev`._
-- Version: **0.6.1**; git HEAD 69104f2, 8 uncommitted file(s)
+_Generated 2026-12-24 17:16 by `node scripts/wide.mjs handoff --dev`._
+- Version: **0.6.2** (no git repository here)
 - Styles: graphite-sky, midnight-mint, plum-lavender, toolemi-wide
 - Tests: TESTS PASSED (default suites)
 - Open issues (10):
@@ -74,10 +74,8 @@ _Generated 2026-12-24 16:52 by `node scripts/wide.mjs handoff --dev`._
 - #72 0.5.0 changes (render_parts checks, thumbnail tool, text safety, `run` inside a project, `wide.cmd`, `conclusi
 
 Latest CHANGELOG entry:
-## 0.6.1 — 2026-12-24
-From the owner's Windows test of 0.5.0.
-- `sources verify` downloads each good page once per run and judges early failures again; hand-confirmed sources print `HAND`, not `FAIL`; no year/DOI warning on a bot-check page; summary line at the end (rows 74, 75).
-- Demo shot S07: heading moved away from the top edge (row 76).
+## 0.6.2 — 2026-12-24
+- `wide.cmd` / `wide.ps1` in a project: the «skill folder was not found» hint now works in PowerShell (row 77).
 <!-- STATE:END -->
 
 ## Session notes (newest last; add with `handoff --dev --note "..."`)

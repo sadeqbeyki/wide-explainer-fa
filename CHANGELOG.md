@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.2 — 2026-12-24
+- `wide.cmd` / `wide.ps1` in a project: the «skill folder was not found» hint now works in PowerShell (row 77).
+
 ## 0.6.1 — 2026-12-24
 From the owner's Windows test of 0.5.0.
 - `sources verify` downloads each good page once per run and judges early failures again; hand-confirmed sources print `HAND`, not `FAIL`; no year/DOI warning on a bot-check page; summary line at the end (rows 74, 75).
