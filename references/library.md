@@ -15,5 +15,8 @@ How an element gets here: during a video, when the topic needs a chart / shape /
 ## Layout helper for many items
 `layout('dots', n, {w, h, byColumn})` (in `variety.js`) gives the best square cell grid for ANY n (58, 120…) inside a w×h box; the result has `.cell`, `.cols`, `.rows`. Use it instead of `row`/`grid`, which are meant for a handful of items.
 
+## Ink kit
+Line people and subject objects for the style `paper-ink`: see `references/ink.md`.
+
 ## Characters and icons
 The cute characters, 27 knowledge icons and 8 props are part of the engine core: see `references/cast.md`.

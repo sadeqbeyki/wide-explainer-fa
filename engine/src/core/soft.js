@@ -2,6 +2,7 @@
 // A "tint" is a token name with a strength, e.g. 'amber:.35' = 35 % of the accent over the world's base colour (night, or cream on paper).
 import { ctx, clamp } from './lib.js';
 import { T, glow, lc, isLight, hexRGB } from './world.js';
+import { THEME } from '../theme.js';
 
 export const toRGB = (h) => hexRGB(h).split(',').map(Number);
 /** blend two '#rrggbb' colours: k = 0 gives a, k = 1 gives b */
@@ -10,7 +11,7 @@ export const mix = (a, b, k) => { const A = toRGB(a), B = toRGB(b); return '#' +
 export const tint = (spec) => {
   if (spec[0] === '#' || spec.startsWith('rgb')) return spec;
   const [n, k = '1'] = spec.split(':'), light = isLight();
-  return mix(light ? T.cream : T.night, lc(T[n] || T.mist), clamp(+k * (light ? 0.75 : 1)));
+  return mix(light ? (THEME.ink ? THEME.light.night : T.cream) : T.night, lc(T[n] || T.mist), clamp(+k * (light ? 0.75 : 1)));
 };
 export const path = (fn) => () => { ctx.beginPath(); fn(); };
 /** fill a path (fades in after the outline has started to draw); keeps the caller's globalAlpha */

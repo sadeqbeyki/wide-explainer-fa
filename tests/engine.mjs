@@ -29,6 +29,12 @@ async function drawAll(d) {
     for (const pose of cast.POSES) cast.figure(0, 0, 1, 1, { pose, outfit: 'dress', acc: ['glasses', 'backpack', 'tie', 'scarf', 'cane', 'drape', 'bow'], beard: true, flip: true });
     cast.crowd(960, 800, 1, 0.7, 2, [{ dx: -100 }, { dx: 100 }]); cu.sticker(() => {}, 0, 0, 1, 1, 0, { face: 'happy', shine: true });
   }
+  const ik = await imp(d, 'src/core/ink.js');
+  for (const light of [false, true]) { world.setLight(light);
+    for (const p of [0.5, 1]) { ik.INK_NAMES.forEach((k) => ik.ink[k](500, 500, 1, p, 1.3, { labels: ['a', 'b'] })); for (const pose of ik.POSES) for (const hair of ik.HAIRS) ik.person(0, 0, 1, p, { pose, hair }); for (const hold of ik.HOLDS) ik.person(0, 0, 1, p, { hold, silhouette: hold === 'bag' }); ik.people(0, 0, 1, p, 1, [{ dx: 0 }, { dx: 50 }]); ik.ground(800, p); }
+    for (const inside of ['spiral', 'tree', 'sun', 'door', 'birds', 'knot']) ik.ink.head(0, 0, 1, 1, 1, { inside });
+  }
+  const listed = Object.values(ik.GROUPS).flat(); if (listed.length !== ik.INK_NAMES.length || listed.some((k) => !ik.ink[k])) fail('ink: GROUPS and the objects do not match');
   world.setLight(false); lib.setCtx(rec(log));
   if (pick('grandma', { face: 'sad' }).face !== 'sad' || PEOPLE.length < 20 || ic2.ICON_NAMES.length !== 27 || pr.PROP_NAMES.length !== 8) fail('the cast / icon lists are not complete');
   const bad = part.filter((l) => /NaN/.test(l)); if (bad.length || unset.length) fail(`cast draws with a broken value: ${bad[0] || 'undefined ' + unset[0]}`);

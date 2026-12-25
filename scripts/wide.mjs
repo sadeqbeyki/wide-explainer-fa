@@ -68,7 +68,9 @@ async function checkTheme(st) {
   if (!H.sheet?.swatches?.length || !H.sheet?.specimens?.length) errs.push('sheet.swatches / sheet.specimens missing');
   if (!errs.length) {
     const T = H.T, B = H.bg, L = H.light, want = [['fog on night', T.fog, T.night, 12], ['caption on night', H.captionText, T.night, 12], ['mist on night', T.mist, T.night, 7], ['accent on night', T.amber, T.night, 7], ['brick on night', T.brick, T.night, 3.5], ['aqua on night', T.aqua, T.night, 7], ['rose on night', T.rose, T.night, 5],
-      ...Object.entries(H.TINTS).map(([k, v]) => [`fog on tint ${k}`, T.fog, v, 9]), ['paper: fog on top', L.fog, B.lightTop, 12], ['paper: mist', L.mist, B.lightBottom, 4.5], ['paper: accent', L.amber, B.lightBottom, 4.5], ['paper: aqua', L.aqua, B.lightBottom, 4.5], ['paper: rose', L.rose, B.lightBottom, 4.5], ['ink on paper card', T.ink, T.paper, 12], ['ink on accent chip', T.ink, T.amber, 7]];
+      ...Object.entries(H.TINTS).map(([k, v]) => [`fog on tint ${k}`, T.fog, v, 9]), ['paper: fog on top', L.fog, B.lightTop, 12], ['paper: mist', L.mist, B.lightBottom, 4.5], ['paper: accent', L.amber, B.lightBottom, 4.5], ['paper: aqua', L.aqua, B.lightBottom, 4.5], ['paper: rose', L.rose, B.lightBottom, 4.5], ['ink on paper card', T.ink, T.paper, 12], [H.ink ? 'cream on accent chip' : 'ink on accent chip', H.ink ? T.cream : T.ink, T.amber, H.ink ? 4.5 : 7]];
+    // ink styles put dark ink on paper: secondary inks and washes follow the normal text / graphic minimums
+    if (H.ink) for (const w of want) { const low = { 'mist on night': 4.5, 'accent on night': 4.5, 'aqua on night': 3, 'rose on night': 3 }[w[0]]; if (low) w[3] = low; }
     for (const [n, a, b, m] of want) { const r = cr(a, b); if (r < m) warns.push(`contrast ${n}: ${r.toFixed(2)} < ${m}`); }
   }
   return { errs, warns };
@@ -123,8 +125,9 @@ function castSheets(args = []) {   // the characters / icons of the kit drawn in
   if (!listStyles().some((s) => s.id === sid)) { console.error('usage: cast [<style-id>] [--out <dir>]  (see: node wide.mjs styles)'); process.exit(2); }
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'wide-cast-'));
   let r = run(process.execPath, [fileURLToPath(import.meta.url), 'new', 'p', '--style', sid, '--dir', T]); if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1); }
-  for (const [name, query] of [['people', 'people'], ['faces', 'faces'], ['icons', 'icons'], ['props', 'props'], ['paper', 'people&light=1']]) {
-    const file = path.join(out, `cast-${sid}-${name}.png`); r = run(process.execPath, [path.join(T, 'p', 'tools', 'snap.mjs'), `sheet-cast.html?sheet=${query}`, file], { cwd: path.join(T, 'p') });
+  const ink = /\bink:\s*true/.test(fs.readFileSync(path.join(SKILL, 'styles', sid, 'theme.js'), 'utf8')), page = ink ? 'sheet-ink.html' : 'sheet-cast.html';
+  for (const [name, query] of ink ? ['people', 'nature', 'philosophy', 'psychology', 'sociology', 'politics'].map((n) => [n, n]) : [['people', 'people'], ['faces', 'faces'], ['icons', 'icons'], ['props', 'props'], ['paper', 'people&light=1']]) {
+    const file = path.join(out, `cast-${sid}-${name}.png`); r = run(process.execPath, [path.join(T, 'p', 'tools', 'snap.mjs'), `${page}?sheet=${query}`, file], { cwd: path.join(T, 'p') });
     if (r.status !== 0 || !fs.existsSync(file)) { console.error('could not render (is Chrome installed? run: node wide.mjs doctor)\n' + (r.stderr || r.stdout)); process.exit(1); } console.log('saved ' + file);
   }
   fs.rmSync(T, { recursive: true, force: true });

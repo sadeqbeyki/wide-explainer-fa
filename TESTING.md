@@ -41,3 +41,10 @@ Log every problem with `.\wide.cmd issue add "<what happened>" --status "open"`.
 |---|---|---|
 | 14 | in the skill folder: `node scripts/wide.mjs cast toolemi-wide --out $HOME\cast-preview` | five PNG files: people, faces, icons, props, paper |
 | 15 | the steps in `examples\cast-demo\README.md` | a short video with the characters and captions |
+
+## New in 0.8.0 (Linux only)
+
+| # | run | expected |
+|---|---|---|
+| 16 | `node scripts/wide.mjs cast paper-ink --out $HOME\ink-preview` | six PNG files: people, nature, philosophy, psychology, sociology, politics |
+| 17 | the steps in `examples\ink-demo\README.md` | a short paper-and-ink video with captions |

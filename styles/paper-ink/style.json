@@ -1,0 +1,32 @@
+{
+  "id": "paper-ink",
+  "name": "Paper & Ink",
+  "name_fa": "کاغذ و مرکب",
+  "tagline_fa": "خط مرکب روی کاغذ، با یک لکه‌ی آجری",
+  "description": "Minimal hand-drawn ink lines on warm paper, one brick-red accent, lots of empty space, faceless line people and an object set for philosophy, psychology, sociology and politics. Paper is the default world; night is the rare one.",
+  "best_for": [
+    "philosophy",
+    "psychology",
+    "sociology",
+    "politics",
+    "reflective essays"
+  ],
+  "accent": "#A83E2B",
+  "night": "#F3EEE3",
+  "mark": "bar",
+  "fonts": [
+    "Shabnam",
+    "SGKara",
+    "Vazirmatn"
+  ],
+  "preview": "style-sheet.png",
+  "rendered_preview": true,
+  "contrast": {
+    "method": "WCAG 2.x ratio, computed from theme.js colours"
+  },
+  "license": "MIT (code); fonts SIL OFL 1.1",
+  "author": "<YOUR NAME>",
+  "version": "1.0.0",
+  "engine": ">=0.8.0",
+  "rendered_with": "headless Chrome (Linux)"
+}

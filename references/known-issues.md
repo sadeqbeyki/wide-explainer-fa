@@ -1,4 +1,4 @@
-# Known issues and open items (wide-explainer-fa, v0.7.0)
+# Known issues and open items (wide-explainer-fa, v0.8.0)
 
 Rule: every problem or missing feature found while using the skill is logged here with a status. Fix it in the skill, then mark it done with the version. Nothing is left only in a chat. Write files only with explicit UTF-8 (Python `encoding='utf-8'`; PowerShell `-Encoding utf8`) and read them back to check.
 

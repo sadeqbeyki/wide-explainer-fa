@@ -1,6 +1,6 @@
-release: 0.7.0
+release: 0.8.0
 
-- cute characters (figure, crowd, 24 ready-made people)
-- 27 knowledge icons, 8 props, sticker/twinkle for the older icons
-- wide.mjs cast: preview sheets; theme "cast" entry
-- tests, references/cast.md, examples/cast-demo
+- new style paper-ink: ink on warm paper, one brick-red accent
+- core/ink.js: line people and subject objects; wide.mjs cast paper-ink
+- theme flag ink: no glow or mist, paper grain, fade through paper
+- tests, references/ink.md, examples/ink-demo

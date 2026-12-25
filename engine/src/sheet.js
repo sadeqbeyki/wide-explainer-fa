@@ -24,10 +24,11 @@ const label = (s, x, y, size = 30, col = T.mist, al = 'left') => { cx.save(); cx
     ['۲ · رنگ فصل (tint) — هر فصل یک میدان رنگی تیره', false, TINTS.teal, () => { backdrop(t, false, V.profile, TINTS.teal); chapterCard(3, '۲', 'شواهد', 'فصل دوم', {}); brandMark('نام کانال', 'فصل ۲ از ۳ · شواهد'); }],
     ['۳ · کاغذ (paper) — یک نفس روشن، حدود ۱۵٪', true, null, () => { backdrop(t, true, V.profile); horizon(780, t, { n: 4 }); const r = frame('paper', 1330, 420, 640, 520, 1); pageLines(r[0] + 20, r[1] + 30, r[2] - 40, 9, 1, [2, 3]); twoTone('جمله‌ی نخست روشن', 'جمله‌ی دوم پررنگ', 760, 360, 84, 3, { align: 'center', ruleW: 360, boldCol: THEME.light.fog, topCol: THEME.light.mist }); sticky('نمونه', 260, 640, 220, 0.06, 1, 'amber', 46); brandMark('نام کانال', 'فصل ۳ از ۳ · نتیجه'); }],
   ];
+  (THEME.sheet.worlds || []).forEach((s, i) => { worlds[i][0] = s; });
   worlds.forEach(([lab, light, tint, fn], i) => { const x = x0 + i * (pw + gx); panel(x, y0, pw, ph, fn, light); label(lab, x + pw, y0 + ph + 38, 25, T.fog, 'right'); });
   // palette
   const sw = THEME.sheet.swatches.map(([k, n]) => [T[k], n, T[k]]);
-  const py = 590; label('پالت — در هر صحنه یک رنگ تأکید؛ آجری فقط برای سرنخ، نخ و ردّ؛ آبی و مرجانی فقط در دسته‌های کوچک و پرکننده', 1850, py - 18, 26, T.fog, 'right');
+  const py = 590; label(THEME.sheet.paletteNote || 'پالت — در هر صحنه یک رنگ تأکید؛ آجری فقط برای سرنخ، نخ و ردّ؛ آبی و مرجانی فقط در دسته‌های کوچک و پرکننده', 1850, py - 18, 26, T.fog, 'right');
   sw.forEach(([c, n, hex], i) => { const x = 1850 - 140 - i * 150; cx.fillStyle = c; cx.beginPath(); cx.roundRect(x, py, 130, 74, 12); cx.fill(); cx.strokeStyle = 'rgba(255,255,255,.2)'; cx.stroke(); label(n, x + 65, py + 104, 17, T.fog, 'center'); label(hex, x + 65, py + 128, 16, T.mist, 'center'); });
   // chapter tints
   // type

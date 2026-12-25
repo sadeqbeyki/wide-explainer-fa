@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 — 2026-12-25
+- **New style `paper-ink`** (کاغذ و مرکب): hand-drawn ink on warm paper, one brick-red accent; paper is the default world, `light: true` is night. From the owner's 73 references.
+- **Ink kit** (`core/ink.js`): self-drawing brush lines, faceless line people (12 poses), objects for nature, philosophy, psychology, sociology and politics (`references/ink.md`); sheets via `wide.mjs cast paper-ink`; demo in `examples/ink-demo/`.
+- Engine: a theme with `ink: true` draws without glow or mist, with paper grain and watercolour blots, and fades through paper. Other styles draw as before (golden record unchanged).
 ## 0.7.0 — 2026-12-25
 - **Characters:** `figure` / `crowd` (`core/cast.js`), chibi proportions, faces that blink, 24 ready-made people (`core/people.js`). Redrawn from the roles and poses of the owner's Toolemi reels style.
 - **Icons:** 27 knowledge icons (`core/icons2.js`) and 8 props (`core/props.js`) from the same style, with pastel fills and optional faces; `sticker` / `twinkle` (`core/cute.js`) give the older icons the same charm. Nothing that existed was removed or redrawn.

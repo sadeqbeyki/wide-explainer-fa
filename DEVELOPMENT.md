@@ -49,23 +49,23 @@ Rules of that cycle:
 - The source gate stays strict: a figure is only accepted when its exact quote is on the page the check read, or the person confirmed it by hand (`confirm`).
 
 <!-- PENDING:BEGIN -->
-## In progress: 0.7.0, one full video left
-The owner's working copy and git repository: their local clone of this folder (Windows, PowerShell 5.1). It is the source of truth: work on the copy they attach.
-State: 0.7.0 built 2026-12-25 (tested on Linux only). Not yet run on Windows: claims gate, `import_docx`, 0.6.2 wrappers, 0.7.0 cast.
+## In progress: 0.8.0, one full video left
 
-Done: **icon / character pack** (`references/cast.md`, `wide.mjs cast <style>`). The owner asked for the Toolemi reels characters and icons, cuter, with nothing old removed. Waiting for the owner's opinion on the look (faces are on by default; `cast.face: 'none'` in a theme turns them off).
+State: 0.8.0 built 2026-12-25 (tested on Linux only). Not yet run on Windows: claims gate, `import_docx`, 0.6.2 wrappers, 0.7.0 cast, 0.8.0 ink style.
+
+Done: cast and icons (0.7.0); style **paper-ink** with its ink kit (agreed: ink on cream, brick-red accent, faceless line people, tiny silhouettes for solitude, a little wash). Waiting for the owner's opinion on the look.
 
 To do:
-1. **One complete video** made with the skill, as the real test of it. Needed from the owner: channel name (`channel/channel.json` is not configured), topic and draft (a real `.docx` also closes row 12), sources, voice recording or captions-only. `examples/cast-demo/` is only a short technical demo, not this video.
+1. **One complete video** made with the skill. Needed from the owner: channel name, topic and draft (a real `.docx` also closes row 12), sources, voice recording or captions-only. The demos in `examples/` are not this video.
 
 Open rows: see `references/known-issues.md` (12 waits for the real draft). Next free row: 78. Keep the owner's row numbers.
 <!-- PENDING:END -->
 
 ## State (rewritten by `node scripts/wide.mjs handoff --dev [--run-tests] [--note "..."]`)
 <!-- STATE:BEGIN -->
-_Generated 2026-12-25 05:16 by `node scripts/wide.mjs handoff --dev`._
-- Version: **0.7.0**; git HEAD 73fb2d9, 27 uncommitted file(s)
-- Styles: graphite-sky, midnight-mint, plum-lavender, toolemi-wide
+_Generated 2026-12-25 15:31 by `node scripts/wide.mjs handoff --dev`._
+- Version: **0.8.0**; git HEAD 73fb2d9, 37 uncommitted file(s)
+- Styles: graphite-sky, midnight-mint, paper-ink, plum-lavender, toolemi-wide
 - Tests: TESTS PASSED (default suites)
 - Open issues (10):
 - #4 GitHub Actions render workflow (`.github/workflows/render.yml`)
@@ -80,10 +80,10 @@ _Generated 2026-12-25 05:16 by `node scripts/wide.mjs handoff --dev`._
 - #72 0.5.0 changes (render_parts checks, thumbnail tool, text safety, `run` inside a project, `wide.cmd`, `conclusi
 
 Latest CHANGELOG entry:
-## 0.7.0 — 2026-12-25
-- **Characters:** `figure` / `crowd` (`core/cast.js`), chibi proportions, faces that blink, 24 ready-made people (`core/people.js`). Redrawn from the roles and poses of the owner's Toolemi reels style.
-- **Icons:** 27 knowledge icons (`core/icons2.js`) and 8 props (`core/props.js`) from the same style, with pastel fills and optional faces; `sticker` / `twinkle` (`core/cute.js`) give the older icons the same charm. Nothing that existed was removed or redrawn.
-- `wide.mjs cast <style>` draws five preview sheets; themes have a `cast` entry (skin, hair, default face); `variety_lint` counts the new drawings; `references/cast.md`; demo in `examples/cast-demo/`.
+## 0.8.0 — 2026-12-25
+- **New style `paper-ink`** (کاغذ و مرکب): hand-drawn ink on warm paper, one brick-red accent; paper is the default world, `light: true` is night. From the owner's 73 references.
+- **Ink kit** (`core/ink.js`): self-drawing brush lines, faceless line people (12 poses), objects for nature, philosophy, psychology, sociology and politics (`references/ink.md`); sheets via `wide.mjs cast paper-ink`; demo in `examples/ink-demo/`.
+- Engine: a theme with `ink: true` draws without glow or mist, with paper grain and watercolour blots, and fades through paper. Other styles draw as before (golden record unchanged).
 <!-- STATE:END -->
 
 ## Session notes (newest last; add with `handoff --dev --note "..."`)
@@ -97,4 +97,5 @@ Latest CHANGELOG entry:
 - 2026-12-24: owner's local clone is the source of truth; next chat: icon/character pack, then one full video
 - 2026-12-24: next chat: icon/character pack, then one full video
 - 2026-12-25: 0.7.0: cute cast and Toolemi icons built; waiting for the owner's opinion, then one full video
+- 2026-12-25: 0.8.0: paper-ink style built; waiting for the owner's opinion, then one full video
 <!-- SESSIONS:END -->

@@ -34,6 +34,7 @@ node scripts/wide.mjs handoff <project>        # HANDOFF.md to continue in a new
 | `midnight-mint` | deep teal-black, mint accent | science, tech, health, data |
 | `graphite-sky` | neutral graphite, sky-blue accent, geometric type | news, economy, business |
 | `plum-lavender` | plum night, lavender accent | psychology, philosophy, history, culture |
+| `paper-ink` | hand-drawn ink on warm paper, one brick-red accent, lots of space | philosophy, psychology, sociology, politics |
 
 All styles share one engine, so every scene recipe, caption rule and library element works in each of them. The three newer styles have rendered style sheets and passed contrast checks, but no full video with a real voice yet (`references/known-issues.md`, row 69).
 
