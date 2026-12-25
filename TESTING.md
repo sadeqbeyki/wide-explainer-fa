@@ -34,3 +34,10 @@ Log every problem with `.\wide.cmd issue add "<what happened>" --status "open"`.
 | 11 | in a new project: `.\wide.cmd py import_docx "C:\path\draft.docx" .` | `data\import_report.md`: nothing spoken is listed as a direction, and the other way round |
 | 12 | the same with `--apply`, then `.\wide.cmd py estimate .` | your text in `script.json`; the old file kept as `script.before-import.json` |
 | 13 | give one real source a `claims` list, then `.\wide.cmd py sources verify .`, `check .`, `claims .` | claim sentences found; changing the group wording in the line makes `check` fail |
+
+## New in 0.7.0 (Linux only)
+
+| # | run | expected |
+|---|---|---|
+| 14 | in the skill folder: `node scripts/wide.mjs cast toolemi-wide --out $HOME\cast-preview` | five PNG files: people, faces, icons, props, paper |
+| 15 | the steps in `examples\cast-demo\README.md` | a short video with the characters and captions |

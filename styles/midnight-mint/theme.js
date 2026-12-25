@@ -9,6 +9,8 @@ export const THEME = {
   FONT: {"cap": "700 {s}px Shabnam", "body": "400 {s}px Shabnam", "num": "900 {s}px Vazirmatn", "note": "300 {s}px SGKara", "lat": "700 {s}px Vazirmatn"},
   fontsToLoad: ["700 100px Shabnam", "400 100px Shabnam", "900 100px Vazirmatn", "300 100px SGKara", "700 100px Vazirmatn"],
   bg: { nightTop: "#0B2029", deep: "#030C10", deepRGB: "3,12,16", glassRGB: "4,14,19", mistSoftRGB: "130,170,165", lightTop: "#F1F6F3", lightBottom: "#DCE7E1", coverLight: "#E6EEE9", glow: "63,224,176", glowA: [0.16, 0.22] },
+  // the cast (cast.js): skin tones, hair colours (dark, brown, ginger, grey) and the default face ('none' = faceless)
+  cast: { skin: ["#FFE3CF", "#F4C7A1", "#C98E68", "#8D5A41"], hair: ["#3A2A2E", "#6B4636", "#B5763F", "#D9D6DA"], face: 'smile' },
   sheet: {
     titleShift: 80,
     swatches: [["night", "شب"], ["navy", "سرمه‌ای-سبز"], ["slate", "مه تیره"], ["mist", "مه روشن"], ["fog", "سفید مه"], ["amber", "نعنایی — تأکید"], ["amberD", "نعنای تیره"], ["brick", "آجری — فقط سرنخ و ردّ"], ["aqua", "آبی آسمانی"], ["rose", "مرجانی"], ["paper", "کاغذ"], ["cream", "کرم"]],

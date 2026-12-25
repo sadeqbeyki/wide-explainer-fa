@@ -20,6 +20,18 @@ async function drawAll(d) {
   const V = vr.makeVariety(4); vr.backdrop(3.2, false, V.profile); vr.backdrop(3.2, true, V.profile, TINTS.indigo); vr.sticky('نمونه', 260, 640, 220, 0.06, 1, 'amber', 46);
   for (const f of ['conclusionCard', 'dotGrid', 'axis', 'cam']) { try { await imp(d, `src/library/${f}.js`); } catch (e) { fail(`library/${f}.js does not load: ${e.message}`); } }
   const { conclusionCard } = await imp(d, 'src/library/conclusionCard.js'); conclusionCard(3, 'فصل اول');
+  const cast = await imp(d, 'src/core/cast.js'), { PEOPLE, cast: pick } = await imp(d, 'src/core/people.js'), ic2 = await imp(d, 'src/core/icons2.js'), pr = await imp(d, 'src/core/props.js'), cu = await imp(d, 'src/core/cute.js');
+  const part = [], unset = []; lib.setCtx(new Proxy(rec(part), { get: (t, k) => (k === 'globalAlpha' ? 1 : t[k]), set: (t, k, v) => { if (v === undefined) unset.push(String(k)); t[k] = v; return true; } }));   // recorded apart: the golden hash covers the older drawing code only
+  for (const light of [false, true]) { world.setLight(light);
+    for (const p of [0.5, 1]) { PEOPLE.forEach(([n, o]) => cast.figure(100, 500, 1, p, { ...o, t: 1.3 })); ic2.ICON_NAMES.forEach((k) => ic2.icons[k](500, 500, 1, p, 1.3, { face: 'smile', shine: true })); pr.PROP_NAMES.forEach((k) => pr.props[k](500, 500, 1, p, 1)); }
+    for (const face of cast.FACES) for (const hair of cast.HAIRS) cast.figure(0, 0, 1, 1, { face, hair });
+    for (const item of cast.ITEMS) for (const arms of cast.ARM_NAMES) cast.figure(0, 0, 1, 1, { item, arms });
+    for (const pose of cast.POSES) cast.figure(0, 0, 1, 1, { pose, outfit: 'dress', acc: ['glasses', 'backpack', 'tie', 'scarf', 'cane', 'drape', 'bow'], beard: true, flip: true });
+    cast.crowd(960, 800, 1, 0.7, 2, [{ dx: -100 }, { dx: 100 }]); cu.sticker(() => {}, 0, 0, 1, 1, 0, { face: 'happy', shine: true });
+  }
+  world.setLight(false); lib.setCtx(rec(log));
+  if (pick('grandma', { face: 'sad' }).face !== 'sad' || PEOPLE.length < 20 || ic2.ICON_NAMES.length !== 27 || pr.PROP_NAMES.length !== 8) fail('the cast / icon lists are not complete');
+  const bad = part.filter((l) => /NaN/.test(l)); if (bad.length || unset.length) fail(`cast draws with a broken value: ${bad[0] || 'undefined ' + unset[0]}`);
   return { log, vr };
 }
 const styles = fs.readdirSync(path.join(SKILL, 'styles'), { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(SKILL, 'styles', e.name, 'theme.js'))).map((e) => e.name);

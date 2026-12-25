@@ -1,5 +1,6 @@
-release: 0.6.2
+release: 0.7.0
 
-- project wrappers: skill-folder hint that works in PowerShell
-- known-issues: field result for row 36
-- handoff to the next chat: DEVELOPMENT.md plan
+- cute characters (figure, crowd, 24 ready-made people)
+- 27 knowledge icons, 8 props, sticker/twinkle for the older icons
+- wide.mjs cast: preview sheets; theme "cast" entry
+- tests, references/cast.md, examples/cast-demo

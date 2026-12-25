@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 — 2026-12-25
+- **Characters:** `figure` / `crowd` (`core/cast.js`), chibi proportions, faces that blink, 24 ready-made people (`core/people.js`). Redrawn from the roles and poses of the owner's Toolemi reels style.
+- **Icons:** 27 knowledge icons (`core/icons2.js`) and 8 props (`core/props.js`) from the same style, with pastel fills and optional faces; `sticker` / `twinkle` (`core/cute.js`) give the older icons the same charm. Nothing that existed was removed or redrawn.
+- `wide.mjs cast <style>` draws five preview sheets; themes have a `cast` entry (skin, hair, default face); `variety_lint` counts the new drawings; `references/cast.md`; demo in `examples/cast-demo/`.
+
 ## 0.6.2 — 2026-12-24
 - `wide.cmd` / `wide.ps1` in a project: the «skill folder was not found» hint now works in PowerShell (row 77).
 

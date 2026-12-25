@@ -17,7 +17,7 @@ Every style uses the same engine, so these rules hold for all of them. Token nam
 Colours are mapped automatically in paper (`lc()`), so the same drawing code works in both.
 
 ## Components (`core/wide.js`, `core/variety.js`, `core/world.js`)
-chapterCard · twoTone · steps (numbered nodes + brackets) · ringIcon (icon in a ring with halo) · frame('phone'|'tablet'|'paper') + pageLines · **sourceCard** (lower-third that appears when the narrator names a source) · endScreen · brandMark · horizon/cloud · 24 `ic.*` icons + 14 `art.*` figures · lineChart, donut, shareBar, network, timeline, ledger, orbit, venn, pyramid, flow, kinetic, roll · doodles/sticky · evidence `card`, `pin`, `thread`, `claim` (struck out), `stamp`.
+chapterCard · twoTone · steps (numbered nodes + brackets) · ringIcon (icon in a ring with halo) · frame('phone'|'tablet'|'paper') + pageLines · **sourceCard** (lower-third that appears when the narrator names a source) · endScreen · brandMark · horizon/cloud · 24 `ic.*` icons + 14 `art.*` figures · **cute characters** `figure` / `crowd`, 27 `icons.*`, 8 `props.*`, `sticker` / `twinkle` (see `cast.md`) · lineChart, donut, shareBar, network, timeline, ledger, orbit, venn, pyramid, flow, kinetic, roll · doodles/sticky · evidence `card`, `pin`, `thread`, `claim` (struck out), `stamp`.
 
 ## Motion
 No flashes, no punches, no shake. Line-art draws itself; things appear **on the word that names them** (`Wd('word', line)`); a 4 % push-in per shot (the backdrop stays still); transitions: mist (signature), block (chapter colour), ink, paper, iris, grid, page, thread. Shots are 3-9 s; in a 10-minute video change the *kind* of picture at least every 3rd shot (the variety lint warns).

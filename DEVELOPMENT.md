@@ -49,21 +49,22 @@ Rules of that cycle:
 - The source gate stays strict: a figure is only accepted when its exact quote is on the page the check read, or the person confirmed it by hand (`confirm`).
 
 <!-- PENDING:BEGIN -->
-## In progress: next release (0.7.0), agreed with the owner 2026-12-24
+## In progress: 0.7.0, one full video left
 The owner's working copy and git repository: their local clone of this folder (Windows, PowerShell 5.1). It is the source of truth: work on the copy they attach.
-State: 0.6.2 is released. 0.5.0 and 0.6.1 were tested by the owner on Windows (all passed; verify on lie-1 sources: 30 automatic, 12 by hand, 0 open). Not yet run there: claims gate, `import_docx`, 0.6.2 wrappers.
+State: 0.7.0 built 2026-12-25 (tested on Linux only). Not yet run on Windows: claims gate, `import_docx`, 0.6.2 wrappers, 0.7.0 cast.
 
-To do, in this order:
-1. **Icon / character pack** for the engine (characters, poses, objects). Before building, look at what `core/` and `library/` already draw (`ic.*`, `art.*`) and ask the owner one question about the drawing style. Original drawings made in canvas code (or openly licensed with the licence recorded); no known characters or brand figures, no real people's likeness. Must follow each style's theme tokens, have a preview sheet the owner can open, and a test.
-2. **One complete video** made with the skill, as the real test of it. Needed from the owner: channel name (`channel/channel.json` is not configured), topic and draft (a real `.docx` also closes row 12), sources, voice recording or captions-only.
+Done: **icon / character pack** (`references/cast.md`, `wide.mjs cast <style>`). The owner asked for the Toolemi reels characters and icons, cuter, with nothing old removed. Waiting for the owner's opinion on the look (faces are on by default; `cast.face: 'none'` in a theme turns them off).
+
+To do:
+1. **One complete video** made with the skill, as the real test of it. Needed from the owner: channel name (`channel/channel.json` is not configured), topic and draft (a real `.docx` also closes row 12), sources, voice recording or captions-only. `examples/cast-demo/` is only a short technical demo, not this video.
 
 Open rows: see `references/known-issues.md` (12 waits for the real draft). Next free row: 78. Keep the owner's row numbers.
 <!-- PENDING:END -->
 
 ## State (rewritten by `node scripts/wide.mjs handoff --dev [--run-tests] [--note "..."]`)
 <!-- STATE:BEGIN -->
-_Generated 2026-12-24 17:43 by `node scripts/wide.mjs handoff --dev`._
-- Version: **0.6.2** (no git repository here)
+_Generated 2026-12-25 05:16 by `node scripts/wide.mjs handoff --dev`._
+- Version: **0.7.0**; git HEAD 73fb2d9, 27 uncommitted file(s)
 - Styles: graphite-sky, midnight-mint, plum-lavender, toolemi-wide
 - Tests: TESTS PASSED (default suites)
 - Open issues (10):
@@ -79,8 +80,10 @@ _Generated 2026-12-24 17:43 by `node scripts/wide.mjs handoff --dev`._
 - #72 0.5.0 changes (render_parts checks, thumbnail tool, text safety, `run` inside a project, `wide.cmd`, `conclusi
 
 Latest CHANGELOG entry:
-## 0.6.2 — 2026-12-24
-- `wide.cmd` / `wide.ps1` in a project: the «skill folder was not found» hint now works in PowerShell (row 77).
+## 0.7.0 — 2026-12-25
+- **Characters:** `figure` / `crowd` (`core/cast.js`), chibi proportions, faces that blink, 24 ready-made people (`core/people.js`). Redrawn from the roles and poses of the owner's Toolemi reels style.
+- **Icons:** 27 knowledge icons (`core/icons2.js`) and 8 props (`core/props.js`) from the same style, with pastel fills and optional faces; `sticker` / `twinkle` (`core/cute.js`) give the older icons the same charm. Nothing that existed was removed or redrawn.
+- `wide.mjs cast <style>` draws five preview sheets; themes have a `cast` entry (skin, hair, default face); `variety_lint` counts the new drawings; `references/cast.md`; demo in `examples/cast-demo/`.
 <!-- STATE:END -->
 
 ## Session notes (newest last; add with `handoff --dev --note "..."`)
@@ -93,4 +96,5 @@ Latest CHANGELOG entry:
 - 2026-12-24: 0.6.1: verify page cache + HAND, S07 heading (rows 74-76); waiting for owner: a real Word draft (row 12)
 - 2026-12-24: owner's local clone is the source of truth; next chat: icon/character pack, then one full video
 - 2026-12-24: next chat: icon/character pack, then one full video
+- 2026-12-25: 0.7.0: cute cast and Toolemi icons built; waiting for the owner's opinion, then one full video
 <!-- SESSIONS:END -->

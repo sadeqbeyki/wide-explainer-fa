@@ -10,6 +10,7 @@
 //   node wide.mjs setup                      one-time setup: checks Node 22+, ffmpeg, a browser; builds the Python env; downloads the Persian timing model
 //   node wide.mjs styles [--json|--check]    list the installed styles with previews (--check validates every theme: tokens + contrast)
 //   node wide.mjs new <n> --style <id> [--dir D]   start a video in the chosen style (D defaults to ~/wide-explainer-videos); with several styles --style is required
+//   node wide.mjs cast [<style-id>] [--out <dir>]   preview sheets of the characters and cute icons in a style (needs Chrome)
 //   node wide.mjs preview <id>               render a style's real style sheet (needs Chrome)
 //   node wide.mjs promote <project> <element> "<what it is for>"   save a reusable element made in a video into the shared library
 //   node wide.mjs py <script.py> [args...]   run Python from the private env
@@ -116,6 +117,17 @@ function preview([sid]) {   // render a style's real style sheet (needs Chrome):
   const out = path.join(st.dir, 'style-sheet.png'); r = run(process.execPath, [path.join(T, 'p', 'tools', 'snap.mjs'), 'sheet.html', out], { cwd: path.join(T, 'p') });
   if (r.status !== 0 || !fs.existsSync(out)) { console.error('could not render (is Chrome installed? run: node wide.mjs setup)\n' + (r.stderr || r.stdout)); process.exit(1); }
   const mf = path.join(st.dir, 'style.json'), m = readJson(mf); m.preview = 'style-sheet.png'; m.rendered_preview = true; fs.writeFileSync(mf, JSON.stringify(m, null, 2) + '\n'); console.log('saved ' + out);
+}
+function castSheets(args = []) {   // the characters / icons of the kit drawn in a style: people, faces, icons, props, and the paper world
+  const i = args.indexOf('--out'), out = path.resolve(i >= 0 ? args[i + 1] : 'cast-preview'), sid = args[0] && !args[0].startsWith('--') ? args[0] : 'toolemi-wide';
+  if (!listStyles().some((s) => s.id === sid)) { console.error('usage: cast [<style-id>] [--out <dir>]  (see: node wide.mjs styles)'); process.exit(2); }
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'wide-cast-'));
+  let r = run(process.execPath, [fileURLToPath(import.meta.url), 'new', 'p', '--style', sid, '--dir', T]); if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1); }
+  for (const [name, query] of [['people', 'people'], ['faces', 'faces'], ['icons', 'icons'], ['props', 'props'], ['paper', 'people&light=1']]) {
+    const file = path.join(out, `cast-${sid}-${name}.png`); r = run(process.execPath, [path.join(T, 'p', 'tools', 'snap.mjs'), `sheet-cast.html?sheet=${query}`, file], { cwd: path.join(T, 'p') });
+    if (r.status !== 0 || !fs.existsSync(file)) { console.error('could not render (is Chrome installed? run: node wide.mjs doctor)\n' + (r.stderr || r.stdout)); process.exit(1); } console.log('saved ' + file);
+  }
+  fs.rmSync(T, { recursive: true, force: true });
 }
 function promote([proj, name, ...desc]) {
   if (!proj || !name) { console.error('usage: promote <project> <element> "<what it is for>"'); process.exit(2); }
@@ -307,7 +319,7 @@ Then: save it as assets/thumb-art.png, set "art" in thumb.json, and run:  node s
 // inside a video project, its own tools/ win: capture.mjs and variety_lint.mjs work on the folder they sit in, so the kit's copy would check the demo instead
 const inProject = (sc, ext) => (sc && fs.existsSync('script.json') && fs.existsSync('tools') ? [path.resolve('tools', sc), path.resolve('tools', sc + ext)] : []);
 const [cmd, ...rest] = process.argv.slice(2);
-if (cmd === 'setup') setup(); else if (cmd === 'new') newVideo(rest); else if (cmd === 'styles') await stylesCmd(rest); else if (cmd === 'preview') preview(rest); else if (cmd === 'selftest') selftest(rest); else if (cmd === 'promote') promote(rest); else if (cmd === 'handoff') handoff(rest); else if (cmd === 'prefer') prefer(rest); else if (cmd === 'test') { const r = spawnSync(process.execPath, [path.join(SKILL, 'tests', 'run.mjs'), ...rest], { stdio: 'inherit' }); process.exit(r.status ?? 1); }
+if (cmd === 'setup') setup(); else if (cmd === 'new') newVideo(rest); else if (cmd === 'styles') await stylesCmd(rest); else if (cmd === 'preview') preview(rest); else if (cmd === 'selftest') selftest(rest); else if (cmd === 'promote') promote(rest); else if (cmd === 'cast') castSheets(rest); else if (cmd === 'handoff') handoff(rest); else if (cmd === 'prefer') prefer(rest); else if (cmd === 'test') { const r = spawnSync(process.execPath, [path.join(SKILL, 'tests', 'run.mjs'), ...rest], { stdio: 'inherit' }); process.exit(r.status ?? 1); }
 else if (cmd === 'thumb-prompt') thumbPrompt(rest); else if (cmd === 'thumbnail') { const r = spawnSync(process.execPath, [path.join(SKILL, 'scripts', 'thumbnail.mjs'), ...rest], { stdio: 'inherit' }); process.exit(r.status ?? 1); }
 else if (cmd === 'run') {   // run a node script of the kit by name:  run render_parts <project> out.mp4 ...   (scripts/ and engine/tools/)
   const [sc, ...ar] = rest, f = [sc, ...inProject(sc, '.mjs'), path.join(SKILL, 'scripts', sc), path.join(SKILL, 'scripts', sc + '.mjs'), path.join(ENGINE, 'tools', sc), path.join(ENGINE, 'tools', sc + '.mjs')].find((q) => q && fs.existsSync(q) && fs.statSync(q).isFile());
