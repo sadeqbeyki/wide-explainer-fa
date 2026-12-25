@@ -24,7 +24,7 @@ One red thing per shot: the one the sentence is about.
 Lines draw themselves (`p` over 1.2 to 2 s, slower than other styles). Then only small life: swaying grass, breathing shadow, sand, a turning spiral. Transitions: `mist` (a soft paper fade) by default.
 
 ## Do / don't
-- Use `ink.*`, `person`, `people`. Charts and source cards from the common kit are fine.
+- Use `ink.*`, `person`, `people`, and the 125-icon pack `icon(name, …)` (`references/pack.md`). Look in both before drawing anything new. Charts and source cards from the common kit are fine.
 - Don't mix in the chibi cast, `icons.*`, `sticker` or `twinkle` in the same video: it breaks the quiet line.
 - Politics: no real people, flags, party signs or colours.
 - Serious subjects: no smiling `mask`, no balloon; keep the drawing plain.

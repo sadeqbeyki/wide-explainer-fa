@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 — 2026-12-25
+- **Icon pack:** the owner's 125 icons (philosophy, psychology, sociology, politics, biology, video) as `icon(name, …)` (`core/pack.js`); drawn with the ink brush, so they draw themselves and follow the style's colours.
+- `scripts/import_icons.py` turns `assets/ink-icons/` (SVG + manifest) into the engine data and the list in `references/pack.md`.
+- `paper-ink` has a `gold` token; `wide.mjs cast paper-ink` adds six pack sheets.
 ## 0.8.0 — 2026-12-25
 - **New style `paper-ink`** (کاغذ و مرکب): hand-drawn ink on warm paper, one brick-red accent; paper is the default world, `light: true` is night. From the owner's 73 references.
 - **Ink kit** (`core/ink.js`): self-drawing brush lines, faceless line people (12 poses), objects for nature, philosophy, psychology, sociology and politics (`references/ink.md`); sheets via `wide.mjs cast paper-ink`; demo in `examples/ink-demo/`.

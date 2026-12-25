@@ -1,6 +1,5 @@
-release: 0.8.0
+release: 0.9.0
 
-- new style paper-ink: ink on warm paper, one brick-red accent
-- core/ink.js: line people and subject objects; wide.mjs cast paper-ink
-- theme flag ink: no glow or mist, paper grain, fade through paper
-- tests, references/ink.md, examples/ink-demo
+- 125-icon pack: icon(name), drawn with the ink brush
+- scripts/import_icons.py, assets/ink-icons, references/pack.md
+- paper-ink: gold token; cast adds pack sheets

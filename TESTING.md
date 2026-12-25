@@ -48,3 +48,10 @@ Log every problem with `.\wide.cmd issue add "<what happened>" --status "open"`.
 |---|---|---|
 | 16 | `node scripts/wide.mjs cast paper-ink --out $HOME\ink-preview` | six PNG files: people, nature, philosophy, psychology, sociology, politics |
 | 17 | the steps in `examples\ink-demo\README.md` | a short paper-and-ink video with captions |
+
+## New in 0.9.0 (Linux only)
+
+| # | run | expected |
+|---|---|---|
+| 18 | `node scripts/wide.mjs cast paper-ink --out $HOME\ink-preview` | twelve PNG files, six of them `pack-*` |
+| 19 | `python scripts/import_icons.py` | «125 icons -> …», and `git diff` shows no change |

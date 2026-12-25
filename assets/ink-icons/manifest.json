@@ -1,0 +1,752 @@
+[
+  {
+    "group": "psychology",
+    "name": "head-mind",
+    "label": "ذهن",
+    "file": "psychology/head-mind.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "therapy-chair",
+    "label": "صندلی درمان",
+    "file": "psychology/therapy-chair.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "thought-cloud",
+    "label": "افکار",
+    "file": "psychology/thought-cloud.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "heart-balance",
+    "label": "تنظیم هیجان",
+    "file": "psychology/heart-balance.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "memory-tree",
+    "label": "حافظه",
+    "file": "psychology/memory-tree.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "rorschach",
+    "label": "ادراک",
+    "file": "psychology/rorschach.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "focus-eye",
+    "label": "توجه",
+    "file": "psychology/focus-eye.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "inner-dialogue",
+    "label": "گفت‌وگوی درونی",
+    "file": "psychology/inner-dialogue.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "sleep",
+    "label": "خواب",
+    "file": "psychology/sleep.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "stress",
+    "label": "استرس",
+    "file": "psychology/stress.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "decision",
+    "label": "تصمیم",
+    "file": "psychology/decision.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "motivation",
+    "label": "انگیزش",
+    "file": "psychology/motivation.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "attention-target",
+    "label": "تمرکز",
+    "file": "psychology/attention-target.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "habit-loop",
+    "label": "عادت",
+    "file": "psychology/habit-loop.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "mood-faces",
+    "label": "خلق",
+    "file": "psychology/mood-faces.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "learning",
+    "label": "یادگیری",
+    "file": "psychology/learning.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "empathy",
+    "label": "همدلی",
+    "file": "psychology/empathy.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "identity",
+    "label": "هویت",
+    "file": "psychology/identity.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "resilience",
+    "label": "تاب‌آوری",
+    "file": "psychology/resilience.svg"
+  },
+  {
+    "group": "psychology",
+    "name": "perception",
+    "label": "ادراک بصری",
+    "file": "psychology/perception.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "community",
+    "label": "جامعه",
+    "file": "sociology/community.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "network",
+    "label": "شبکه اجتماعی",
+    "file": "sociology/network.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "public-square",
+    "label": "فضای عمومی",
+    "file": "sociology/public-square.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "conversation",
+    "label": "تعامل اجتماعی",
+    "file": "sociology/conversation.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "social-ladder",
+    "label": "طبقه اجتماعی",
+    "file": "sociology/social-ladder.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "field-notes",
+    "label": "پژوهش میدانی",
+    "file": "sociology/field-notes.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "family",
+    "label": "خانواده",
+    "file": "sociology/family.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "culture-globe",
+    "label": "فرهنگ",
+    "file": "sociology/culture-globe.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "crowd",
+    "label": "جمعیت",
+    "file": "sociology/crowd.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "institution",
+    "label": "نهاد اجتماعی",
+    "file": "sociology/institution.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "urban",
+    "label": "شهر",
+    "file": "sociology/urban.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "migration",
+    "label": "مهاجرت",
+    "file": "sociology/migration.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "dialogue-table",
+    "label": "گفت‌وگوی جمعی",
+    "file": "sociology/dialogue-table.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "norms",
+    "label": "هنجارها",
+    "file": "sociology/norms.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "generation",
+    "label": "نسل‌ها",
+    "file": "sociology/generation.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "media",
+    "label": "رسانه",
+    "file": "sociology/media.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "survey",
+    "label": "پیمایش",
+    "file": "sociology/survey.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "inequality",
+    "label": "نابرابری",
+    "file": "sociology/inequality.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "solidarity",
+    "label": "همبستگی",
+    "file": "sociology/solidarity.svg"
+  },
+  {
+    "group": "sociology",
+    "name": "migration-map",
+    "label": "جابه‌جایی جمعیت",
+    "file": "sociology/migration-map.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "owl",
+    "label": "خرد",
+    "file": "philosophy/owl.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "thinking-bust",
+    "label": "اندیشمند",
+    "file": "philosophy/thinking-bust.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "balance",
+    "label": "ترازوی عدالت",
+    "file": "philosophy/balance.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "cave",
+    "label": "تمثیل غار",
+    "file": "philosophy/cave.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "hourglass",
+    "label": "زمان",
+    "file": "philosophy/hourglass.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "ship-thought",
+    "label": "کشتی تسیوس",
+    "file": "philosophy/ship-thought.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "question",
+    "label": "پرسش",
+    "file": "philosophy/question.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "book-candle",
+    "label": "روشنگری",
+    "file": "philosophy/book-candle.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "socratic-dialogue",
+    "label": "گفت‌وگوی سقراطی",
+    "file": "philosophy/socratic-dialogue.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "syllogism",
+    "label": "قیاس منطقی",
+    "file": "philosophy/syllogism.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "infinity",
+    "label": "بی‌نهایت",
+    "file": "philosophy/infinity.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "mirror",
+    "label": "خودشناسی",
+    "file": "philosophy/mirror.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "labyrinth",
+    "label": "هزارتو",
+    "file": "philosophy/labyrinth.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "torch",
+    "label": "حقیقت",
+    "file": "philosophy/torch.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "dualism",
+    "label": "دوگانه‌انگاری",
+    "file": "philosophy/dualism.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "ontology",
+    "label": "هستی",
+    "file": "philosophy/ontology.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "knowledge",
+    "label": "شناخت",
+    "file": "philosophy/knowledge.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "ethics",
+    "label": "اخلاق",
+    "file": "philosophy/ethics.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "perspective",
+    "label": "چشم‌انداز",
+    "file": "philosophy/perspective.svg"
+  },
+  {
+    "group": "philosophy",
+    "name": "atomism",
+    "label": "اتم‌گرایی",
+    "file": "philosophy/atomism.svg"
+  },
+  {
+    "group": "politics",
+    "name": "parliament",
+    "label": "مجلس",
+    "file": "politics/parliament.svg"
+  },
+  {
+    "group": "politics",
+    "name": "ballot",
+    "label": "رأی‌گیری",
+    "file": "politics/ballot.svg"
+  },
+  {
+    "group": "politics",
+    "name": "gavel",
+    "label": "قضاوت",
+    "file": "politics/gavel.svg"
+  },
+  {
+    "group": "politics",
+    "name": "podium",
+    "label": "سخنرانی",
+    "file": "politics/podium.svg"
+  },
+  {
+    "group": "politics",
+    "name": "diplomacy",
+    "label": "دیپلماسی",
+    "file": "politics/diplomacy.svg"
+  },
+  {
+    "group": "politics",
+    "name": "constitution",
+    "label": "قانون اساسی",
+    "file": "politics/constitution.svg"
+  },
+  {
+    "group": "politics",
+    "name": "flag",
+    "label": "حاکمیت",
+    "file": "politics/flag.svg"
+  },
+  {
+    "group": "politics",
+    "name": "policy-compass",
+    "label": "جهت‌گیری سیاسی",
+    "file": "politics/policy-compass.svg"
+  },
+  {
+    "group": "politics",
+    "name": "election",
+    "label": "انتخابات",
+    "file": "politics/election.svg"
+  },
+  {
+    "group": "politics",
+    "name": "megaphone",
+    "label": "شعار سیاسی",
+    "file": "politics/megaphone.svg"
+  },
+  {
+    "group": "politics",
+    "name": "court",
+    "label": "دادگاه",
+    "file": "politics/court.svg"
+  },
+  {
+    "group": "politics",
+    "name": "coalition",
+    "label": "ائتلاف",
+    "file": "politics/coalition.svg"
+  },
+  {
+    "group": "politics",
+    "name": "bureaucracy",
+    "label": "دیوان‌سالاری",
+    "file": "politics/bureaucracy.svg"
+  },
+  {
+    "group": "politics",
+    "name": "treaty",
+    "label": "پیمان",
+    "file": "politics/treaty.svg"
+  },
+  {
+    "group": "politics",
+    "name": "cabinet",
+    "label": "دولت",
+    "file": "politics/cabinet.svg"
+  },
+  {
+    "group": "politics",
+    "name": "protest",
+    "label": "اعتراض",
+    "file": "politics/protest.svg"
+  },
+  {
+    "group": "politics",
+    "name": "federalism",
+    "label": "فدرالیسم",
+    "file": "politics/federalism.svg"
+  },
+  {
+    "group": "politics",
+    "name": "policy",
+    "label": "سیاست‌گذاری",
+    "file": "politics/policy.svg"
+  },
+  {
+    "group": "politics",
+    "name": "referendum",
+    "label": "همه‌پرسی",
+    "file": "politics/referendum.svg"
+  },
+  {
+    "group": "politics",
+    "name": "authority",
+    "label": "اقتدار",
+    "file": "politics/authority.svg"
+  },
+  {
+    "group": "biology",
+    "name": "cell",
+    "label": "سلول",
+    "file": "biology/cell.svg"
+  },
+  {
+    "group": "biology",
+    "name": "dna",
+    "label": "دی‌ان‌ای",
+    "file": "biology/dna.svg"
+  },
+  {
+    "group": "biology",
+    "name": "leaf",
+    "label": "برگ",
+    "file": "biology/leaf.svg"
+  },
+  {
+    "group": "biology",
+    "name": "flower",
+    "label": "گل",
+    "file": "biology/flower.svg"
+  },
+  {
+    "group": "biology",
+    "name": "mushroom",
+    "label": "قارچ",
+    "file": "biology/mushroom.svg"
+  },
+  {
+    "group": "biology",
+    "name": "microscope",
+    "label": "میکروسکوپ",
+    "file": "biology/microscope.svg"
+  },
+  {
+    "group": "biology",
+    "name": "butterfly",
+    "label": "پروانه",
+    "file": "biology/butterfly.svg"
+  },
+  {
+    "group": "biology",
+    "name": "fish",
+    "label": "ماهی",
+    "file": "biology/fish.svg"
+  },
+  {
+    "group": "biology",
+    "name": "bird",
+    "label": "پرنده",
+    "file": "biology/bird.svg"
+  },
+  {
+    "group": "biology",
+    "name": "skeleton",
+    "label": "اسکلت",
+    "file": "biology/skeleton.svg"
+  },
+  {
+    "group": "biology",
+    "name": "heart",
+    "label": "قلب",
+    "file": "biology/heart.svg"
+  },
+  {
+    "group": "biology",
+    "name": "brain",
+    "label": "مغز",
+    "file": "biology/brain.svg"
+  },
+  {
+    "group": "biology",
+    "name": "cell-division",
+    "label": "تقسیم سلولی",
+    "file": "biology/cell-division.svg"
+  },
+  {
+    "group": "biology",
+    "name": "bacteria",
+    "label": "باکتری",
+    "file": "biology/bacteria.svg"
+  },
+  {
+    "group": "biology",
+    "name": "ecosystem",
+    "label": "زیست‌بوم",
+    "file": "biology/ecosystem.svg"
+  },
+  {
+    "group": "biology",
+    "name": "seed",
+    "label": "بذر",
+    "file": "biology/seed.svg"
+  },
+  {
+    "group": "biology",
+    "name": "root",
+    "label": "ریشه",
+    "file": "biology/root.svg"
+  },
+  {
+    "group": "biology",
+    "name": "helix-leaf",
+    "label": "ژنتیک گیاهی",
+    "file": "biology/helix-leaf.svg"
+  },
+  {
+    "group": "biology",
+    "name": "senses",
+    "label": "اندام حسی",
+    "file": "biology/senses.svg"
+  },
+  {
+    "group": "biology",
+    "name": "protein",
+    "label": "پروتئین",
+    "file": "biology/protein.svg"
+  },
+  {
+    "group": "biology",
+    "name": "fossil",
+    "label": "سنگواره",
+    "file": "biology/fossil.svg"
+  },
+  {
+    "group": "biology",
+    "name": "feather",
+    "label": "پر",
+    "file": "biology/feather.svg"
+  },
+  {
+    "group": "video",
+    "name": "camera",
+    "label": "دوربین",
+    "file": "video/camera.svg"
+  },
+  {
+    "group": "video",
+    "name": "microphone",
+    "label": "میکروفن",
+    "file": "video/microphone.svg"
+  },
+  {
+    "group": "video",
+    "name": "headphones",
+    "label": "هدفون",
+    "file": "video/headphones.svg"
+  },
+  {
+    "group": "video",
+    "name": "play",
+    "label": "پخش",
+    "file": "video/play.svg"
+  },
+  {
+    "group": "video",
+    "name": "pause",
+    "label": "توقف موقت",
+    "file": "video/pause.svg"
+  },
+  {
+    "group": "video",
+    "name": "subscribe",
+    "label": "اشتراک",
+    "file": "video/subscribe.svg"
+  },
+  {
+    "group": "video",
+    "name": "bell",
+    "label": "اعلان",
+    "file": "video/bell.svg"
+  },
+  {
+    "group": "video",
+    "name": "like",
+    "label": "پسندیدن",
+    "file": "video/like.svg"
+  },
+  {
+    "group": "video",
+    "name": "comment",
+    "label": "نظر",
+    "file": "video/comment.svg"
+  },
+  {
+    "group": "video",
+    "name": "share",
+    "label": "اشتراک‌گذاری",
+    "file": "video/share.svg"
+  },
+  {
+    "group": "video",
+    "name": "clock",
+    "label": "زمان",
+    "file": "video/clock.svg"
+  },
+  {
+    "group": "video",
+    "name": "bulb",
+    "label": "ایده",
+    "file": "video/bulb.svg"
+  },
+  {
+    "group": "video",
+    "name": "chart",
+    "label": "نمودار",
+    "file": "video/chart.svg"
+  },
+  {
+    "group": "video",
+    "name": "magnifier",
+    "label": "جست‌وجو",
+    "file": "video/magnifier.svg"
+  },
+  {
+    "group": "video",
+    "name": "film",
+    "label": "فیلم",
+    "file": "video/film.svg"
+  },
+  {
+    "group": "video",
+    "name": "clapper",
+    "label": "کلاکت",
+    "file": "video/clapper.svg"
+  },
+  {
+    "group": "video",
+    "name": "screen",
+    "label": "نمایشگر",
+    "file": "video/screen.svg"
+  },
+  {
+    "group": "video",
+    "name": "link",
+    "label": "پیوند",
+    "file": "video/link.svg"
+  },
+  {
+    "group": "video",
+    "name": "pin",
+    "label": "مکان",
+    "file": "video/pin.svg"
+  },
+  {
+    "group": "video",
+    "name": "star",
+    "label": "ستاره",
+    "file": "video/star.svg"
+  },
+  {
+    "group": "video",
+    "name": "calendar",
+    "label": "تقویم",
+    "file": "video/calendar.svg"
+  },
+  {
+    "group": "video",
+    "name": "music",
+    "label": "موسیقی",
+    "file": "video/music.svg"
+  },
+  {
+    "group": "video",
+    "name": "cut",
+    "label": "برش",
+    "file": "video/cut.svg"
+  }
+]

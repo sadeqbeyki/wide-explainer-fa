@@ -34,6 +34,9 @@ async function drawAll(d) {
     for (const p of [0.5, 1]) { ik.INK_NAMES.forEach((k) => ik.ink[k](500, 500, 1, p, 1.3, { labels: ['a', 'b'] })); for (const pose of ik.POSES) for (const hair of ik.HAIRS) ik.person(0, 0, 1, p, { pose, hair }); for (const hold of ik.HOLDS) ik.person(0, 0, 1, p, { hold, silhouette: hold === 'bag' }); ik.people(0, 0, 1, p, 1, [{ dx: 0 }, { dx: 50 }]); ik.ground(800, p); }
     for (const inside of ['spiral', 'tree', 'sun', 'door', 'birds', 'knot']) ik.ink.head(0, 0, 1, 1, 1, { inside });
   }
+  const pk = await imp(d, 'src/core/pack.js');
+  for (const light of [false, true]) { world.setLight(light); for (const p of [0.5, 1]) pk.ICONS.forEach((k) => pk.icon(k, 500, 500, 1, p, 1, { float: true })); }
+  if (pk.ICONS.length !== 125 || Object.keys(pk.PACK_GROUPS).length !== 6) fail(`icon pack: ${pk.ICONS.length} icons`);
   const listed = Object.values(ik.GROUPS).flat(); if (listed.length !== ik.INK_NAMES.length || listed.some((k) => !ik.ink[k])) fail('ink: GROUPS and the objects do not match');
   world.setLight(false); lib.setCtx(rec(log));
   if (pick('grandma', { face: 'sad' }).face !== 'sad' || PEOPLE.length < 20 || ic2.ICON_NAMES.length !== 27 || pr.PROP_NAMES.length !== 8) fail('the cast / icon lists are not complete');

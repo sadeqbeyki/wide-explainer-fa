@@ -22,5 +22,8 @@ ink.sun(1600, 230, 0.8, p, t);                                    // sun, moon, 
 
 Options: `head {inside: spiral|tree|sun|door|birds|knot}` · `knot {untie: 0..1}` · `door {open: 0..1}` · `cage {open, bird: false}` · `signpost {labels: ['راست','چپ']}` · `scales {tilt}` · `seats {share: 0..1}` (a share shown this way is a figure: it needs a source) · `crowd {n, one}` · `pyramid {levels}` · `wall {broken: true}` · `tree {leaves: 'amber'|'ok'|false}` · `mask {dark, sad}` · `pawn/king {dark}` · `barbedWire {bird: true}`.
 
+## More icons
+125 small subject icons (philosophy, psychology, sociology, politics, biology, video) are in the pack: `references/pack.md`. `ink.*` objects are for large scene pieces, `icon()` for symbols.
+
 ## Choosing
 Draw the idea, not the word: freedom = `cage {open}` · confusion to clarity = `knot {untie}` · the unconscious = `iceberg` · manipulation = `puppet` · class = `pyramid` · polarisation = `wall` then `bridge` · choice = `signpost` · repetition without end = `boulder` on `hill` · shadow self = `shadow` · being held back = `tether`.

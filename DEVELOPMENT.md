@@ -49,9 +49,9 @@ Rules of that cycle:
 - The source gate stays strict: a figure is only accepted when its exact quote is on the page the check read, or the person confirmed it by hand (`confirm`).
 
 <!-- PENDING:BEGIN -->
-## In progress: 0.8.0, one full video left
+## In progress: 0.9.0, one full video left
 
-State: 0.8.0 built 2026-12-25 (tested on Linux only). Not yet run on Windows: claims gate, `import_docx`, 0.6.2 wrappers, 0.7.0 cast, 0.8.0 ink style.
+State: 0.9.0 built 2026-12-25 (tested on Linux only): the owner found 0.8.0 short of symbols and supplied a 125-icon pack, now imported (`references/pack.md`). Not yet run on Windows: claims gate, `import_docx`, 0.6.2 wrappers, 0.7.0 cast, 0.8.0 ink style, 0.9.0 pack and `import_icons.py`.
 
 Done: cast and icons (0.7.0); style **paper-ink** with its ink kit (agreed: ink on cream, brick-red accent, faceless line people, tiny silhouettes for solitude, a little wash). Waiting for the owner's opinion on the look.
 
@@ -63,8 +63,8 @@ Open rows: see `references/known-issues.md` (12 waits for the real draft). Next 
 
 ## State (rewritten by `node scripts/wide.mjs handoff --dev [--run-tests] [--note "..."]`)
 <!-- STATE:BEGIN -->
-_Generated 2026-12-25 15:31 by `node scripts/wide.mjs handoff --dev`._
-- Version: **0.8.0**; git HEAD 73fb2d9, 37 uncommitted file(s)
+_Generated 2026-12-25 20:24 by `node scripts/wide.mjs handoff --dev`._
+- Version: **0.9.0**; git HEAD 73fb2d9, 42 uncommitted file(s)
 - Styles: graphite-sky, midnight-mint, paper-ink, plum-lavender, toolemi-wide
 - Tests: TESTS PASSED (default suites)
 - Open issues (10):
@@ -80,10 +80,10 @@ _Generated 2026-12-25 15:31 by `node scripts/wide.mjs handoff --dev`._
 - #72 0.5.0 changes (render_parts checks, thumbnail tool, text safety, `run` inside a project, `wide.cmd`, `conclusi
 
 Latest CHANGELOG entry:
-## 0.8.0 — 2026-12-25
-- **New style `paper-ink`** (کاغذ و مرکب): hand-drawn ink on warm paper, one brick-red accent; paper is the default world, `light: true` is night. From the owner's 73 references.
-- **Ink kit** (`core/ink.js`): self-drawing brush lines, faceless line people (12 poses), objects for nature, philosophy, psychology, sociology and politics (`references/ink.md`); sheets via `wide.mjs cast paper-ink`; demo in `examples/ink-demo/`.
-- Engine: a theme with `ink: true` draws without glow or mist, with paper grain and watercolour blots, and fades through paper. Other styles draw as before (golden record unchanged).
+## 0.9.0 — 2026-12-25
+- **Icon pack:** the owner's 125 icons (philosophy, psychology, sociology, politics, biology, video) as `icon(name, …)` (`core/pack.js`); drawn with the ink brush, so they draw themselves and follow the style's colours.
+- `scripts/import_icons.py` turns `assets/ink-icons/` (SVG + manifest) into the engine data and the list in `references/pack.md`.
+- `paper-ink` has a `gold` token; `wide.mjs cast paper-ink` adds six pack sheets.
 <!-- STATE:END -->
 
 ## Session notes (newest last; add with `handoff --dev --note "..."`)
