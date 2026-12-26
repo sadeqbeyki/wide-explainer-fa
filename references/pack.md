@@ -13,7 +13,7 @@ The lines draw themselves; works in every style, made for `paper-ink`. See them 
 - Everything else: the accent (brick in `paper-ink`) when it is the subject; `focus: false` = grey when it supports. One brick-red thing per shot.
 - `tone:` sets the colour a moment calls for (a dying leaf: `'amber'` or `'mist'`).
 
-**Adding icons:** put the SVG in `assets/ink-icons/<group>/`, add it to `manifest.json`, run `python3 scripts/import_icons.py`.
+**Adding icons:** put the SVGs and a `manifest.json` in any folder *outside the skill*, run `python scripts/import_icons.py <folder>`. They are stored in the single file `assets/ink-icons.json`. Never add one file per icon to the skill: claude.ai accepts at most 200 files.
 <!-- list -->
 
 ## psychology (20)

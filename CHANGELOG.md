@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.10.1 — 2026-12-26
+- **Fixed:** the skill could not be uploaded to claude.ai (more than 200 files). The 125 SVG files are now one file, `assets/ink-icons.json`; the drawings are unchanged.
+- `scripts/make_upload.py` makes the upload zip (SKILL.md at the top, no `.git`, file limit checked).
 ## 0.10.0 — 2026-12-26
 - **Fixed:** 0.9.0 showed the icon pack's own mixed colours, against the agreed one-accent rule. Now one colour per icon: natural colour from the style's palette, else the accent (subject) or grey (`focus: false`).
 - **Places** (`core/places.js`, `references/places.md`): home, city, sea, forest, mountain, room, drawn by a feather quill with stardust, then watercolour. Demo in `examples/places-demo/`.

@@ -49,9 +49,9 @@ Rules of that cycle:
 - The source gate stays strict: a figure is only accepted when its exact quote is on the page the check read, or the person confirmed it by hand (`confirm`).
 
 <!-- PENDING:BEGIN -->
-## In progress: 0.10.0, one full video left
+## In progress: 0.10.1, one full video left
 
-State: 0.10.0 built 2026-12-26 (icon colour rule fixed, places added). 0.9.0 was built 2026-12-25 (tested on Linux only): the owner found 0.8.0 short of symbols and supplied a 125-icon pack, now imported (`references/pack.md`). Not yet run on Windows: claims gate, `import_docx`, 0.6.2 wrappers, 0.7.0 cast, 0.8.0 ink style, 0.9.0 pack and `import_icons.py`.
+State: 0.10.1: at most 200 files for claude.ai (upload zip: `python scripts/make_upload.py`). 0.10.0 built 2026-12-26 (icon colour rule fixed, places added). 0.9.0 was built 2026-12-25 (tested on Linux only): the owner found 0.8.0 short of symbols and supplied a 125-icon pack, now imported (`references/pack.md`). Not yet run on Windows: claims gate, `import_docx`, 0.6.2 wrappers, 0.7.0 cast, 0.8.0 ink style, 0.9.0 pack and `import_icons.py`.
 
 Done: cast and icons (0.7.0); style **paper-ink** with its ink kit (agreed: ink on cream, brick-red accent, faceless line people, tiny silhouettes for solitude, a little wash). Waiting for the owner's opinion on the look.
 
@@ -65,8 +65,8 @@ Open rows: see `references/known-issues.md` (12 waits for the real draft). Next 
 
 ## State (rewritten by `node scripts/wide.mjs handoff --dev [--run-tests] [--note "..."]`)
 <!-- STATE:BEGIN -->
-_Generated 2026-12-26 03:58 by `node scripts/wide.mjs handoff --dev`._
-- Version: **0.10.0**; git HEAD 73fb2d9, 45 uncommitted file(s)
+_Generated 2026-12-26 04:03 by `node scripts/wide.mjs handoff --dev`._
+- Version: **0.10.1**; git HEAD 73fb2d9, 46 uncommitted file(s)
 - Styles: graphite-sky, midnight-mint, paper-ink, plum-lavender, toolemi-wide
 - Tests: TESTS PASSED (default suites)
 - Open issues (10):
@@ -82,9 +82,9 @@ _Generated 2026-12-26 03:58 by `node scripts/wide.mjs handoff --dev`._
 - #72 0.5.0 changes (render_parts checks, thumbnail tool, text safety, `run` inside a project, `wide.cmd`, `conclusi
 
 Latest CHANGELOG entry:
-## 0.10.0 — 2026-12-26
-- **Fixed:** 0.9.0 showed the icon pack's own mixed colours, against the agreed one-accent rule. Now one colour per icon: natural colour from the style's palette, else the accent (subject) or grey (`focus: false`).
-- **Places** (`core/places.js`, `references/places.md`): home, city, sea, forest, mountain, room, drawn by a feather quill with stardust, then watercolour. Demo in `examples/places-demo/`.
+## 0.10.1 — 2026-12-26
+- **Fixed:** the skill could not be uploaded to claude.ai (more than 200 files). The 125 SVG files are now one file, `assets/ink-icons.json`; the drawings are unchanged.
+- `scripts/make_upload.py` makes the upload zip (SKILL.md at the top, no `.git`, file limit checked).
 <!-- STATE:END -->
 
 ## Session notes (newest last; add with `handoff --dev --note "..."`)
@@ -100,4 +100,5 @@ Latest CHANGELOG entry:
 - 2026-12-25: 0.7.0: cute cast and Toolemi icons built; waiting for the owner's opinion, then one full video
 - 2026-12-25: 0.8.0: paper-ink style built; waiting for the owner's opinion, then one full video
 - 2026-12-26: 0.10.0: colour rule fixed, places added; the owner is about to test on Windows
+- 2026-12-26: 0.10.1: under the 200-file limit; the owner is uploading to claude.ai
 <!-- SESSIONS:END -->

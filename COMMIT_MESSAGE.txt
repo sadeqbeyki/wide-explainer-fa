@@ -1,5 +1,4 @@
-release: 0.10.0
+release: 0.10.1
 
-- icon colour rule: one colour per icon, from the style's palette
-- places drawn by a magic quill: home, city, sea, forest, mountain, room
-- tests, references/places.md, examples/places-demo
+- icons stored in one file (assets/ink-icons.json): under claude.ai's 200-file limit
+- scripts/make_upload.py makes the upload zip
