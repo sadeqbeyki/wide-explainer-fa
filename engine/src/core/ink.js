@@ -16,7 +16,7 @@ const h = (i) => { const v = Math.sin(i * 91.7 + 13.1) * 43758.5453; return v - 
 
 // ───────────── the brush ─────────────
 /** smooth a list of [x, y] (Catmull-Rom). sharp = straight segments */
-function sample(pts, sharp, closed) {
+export function sample(pts, sharp, closed) {
   const P = closed ? [...pts, pts[0], pts[1]] : pts, out = [], n = P.length - 1;
   for (let i = 0; i < n; i++) {
     const a = P[i - 1] || (closed ? pts[pts.length - 1] : P[i]), b = P[i], c = P[i + 1], d = P[i + 2] || c;

@@ -1,5 +1,5 @@
-release: 0.9.0
+release: 0.10.0
 
-- 125-icon pack: icon(name), drawn with the ink brush
-- scripts/import_icons.py, assets/ink-icons, references/pack.md
-- paper-ink: gold token; cast adds pack sheets
+- icon colour rule: one colour per icon, from the style's palette
+- places drawn by a magic quill: home, city, sea, forest, mountain, room
+- tests, references/places.md, examples/places-demo

@@ -55,3 +55,9 @@ Log every problem with `.\wide.cmd issue add "<what happened>" --status "open"`.
 |---|---|---|
 | 18 | `node scripts/wide.mjs cast paper-ink --out $HOME\ink-preview` | twelve PNG files, six of them `pack-*` |
 | 19 | `python scripts/import_icons.py` | «125 icons -> …», and `git diff` shows no change |
+
+## New in 0.10.0 (Linux only)
+
+| # | run | expected |
+|---|---|---|
+| 20 | the steps in `examples\places-demo\README.md` | about 21 s: a quill draws home, city, sea, forest; icons in one colour each |

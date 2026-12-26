@@ -37,6 +37,11 @@ async function drawAll(d) {
   const pk = await imp(d, 'src/core/pack.js');
   for (const light of [false, true]) { world.setLight(light); for (const p of [0.5, 1]) pk.ICONS.forEach((k) => pk.icon(k, 500, 500, 1, p, 1, { float: true })); }
   if (pk.ICONS.length !== 125 || Object.keys(pk.PACK_GROUPS).length !== 6) fail(`icon pack: ${pk.ICONS.length} icons`);
+  const pl = await imp(d, 'src/core/places.js');
+  for (const light of [false, true]) { world.setLight(light); for (const p of [0.02, 0.3, 0.7, 0.86, 1]) pl.PLACE_NAMES.forEach((k) => pl.place(k, p, 1.4, { x: 10, s: 0.9 })); }
+  if (pl.PLACE_NAMES.length !== 6) fail('places: six are expected');
+  if (pk.toneOf('leaf') !== 'ok' || pk.toneOf('gavel') !== 'amber' || pk.toneOf('gavel', { focus: false }) !== 'mist' || pk.toneOf('leaf', { tone: 'mist' }) !== 'mist') fail('icon pack: the colour rule is broken');
+  if (Object.keys(pk.NATURAL).some((k) => !pk.ICONS.includes(k))) fail('icon pack: NATURAL names an icon that does not exist');
   const listed = Object.values(ik.GROUPS).flat(); if (listed.length !== ik.INK_NAMES.length || listed.some((k) => !ik.ink[k])) fail('ink: GROUPS and the objects do not match');
   world.setLight(false); lib.setCtx(rec(log));
   if (pick('grandma', { face: 'sad' }).face !== 'sad' || PEOPLE.length < 20 || ic2.ICON_NAMES.length !== 27 || pr.PROP_NAMES.length !== 8) fail('the cast / icon lists are not complete');

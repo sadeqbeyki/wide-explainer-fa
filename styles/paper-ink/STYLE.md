@@ -14,6 +14,14 @@
 Paper `#F3EEE3` · ink `#1F1C18` · thin ink `#6A6358` · **brick red `#A83E2B`, the only accent** · washes: blue `#587A8C`, rose `#C0705F`, green `#4C7352` (small, quiet, never a second accent).
 One red thing per shot: the one the sentence is about.
 
+**Icon colour (agreed with the owner, 2026-12-26):** one colour per icon. Its natural colour in this palette if it has one (leaf green, water blue, flame ochre `gold` `#C4922F`, heart rose), otherwise brick as the subject or grey as support (`focus: false`). Files and packs the owner sends are adapted to this; their own colours are not taken over.
+
+## Places
+When the narration speaks of a home, city, sea, forest, mountain or room, draw the setting with `place()` (`references/places.md`): the quill draws it, then it blooms.
+
+## Changing these rules
+Colour, line, people and motion rules change only after the owner agrees. If something new does not fit, adapt it or ask.
+
 ## Composition
 - One idea, 1 to 3 elements. At least half of the frame stays empty.
 - Small in a big space is a tool: `silhouette` people for solitude, doubt, scale.

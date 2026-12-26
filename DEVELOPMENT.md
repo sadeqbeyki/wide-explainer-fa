@@ -49,22 +49,24 @@ Rules of that cycle:
 - The source gate stays strict: a figure is only accepted when its exact quote is on the page the check read, or the person confirmed it by hand (`confirm`).
 
 <!-- PENDING:BEGIN -->
-## In progress: 0.9.0, one full video left
+## In progress: 0.10.0, one full video left
 
-State: 0.9.0 built 2026-12-25 (tested on Linux only): the owner found 0.8.0 short of symbols and supplied a 125-icon pack, now imported (`references/pack.md`). Not yet run on Windows: claims gate, `import_docx`, 0.6.2 wrappers, 0.7.0 cast, 0.8.0 ink style, 0.9.0 pack and `import_icons.py`.
+State: 0.10.0 built 2026-12-26 (icon colour rule fixed, places added). 0.9.0 was built 2026-12-25 (tested on Linux only): the owner found 0.8.0 short of symbols and supplied a 125-icon pack, now imported (`references/pack.md`). Not yet run on Windows: claims gate, `import_docx`, 0.6.2 wrappers, 0.7.0 cast, 0.8.0 ink style, 0.9.0 pack and `import_icons.py`.
 
 Done: cast and icons (0.7.0); style **paper-ink** with its ink kit (agreed: ink on cream, brick-red accent, faceless line people, tiny silhouettes for solitude, a little wash). Waiting for the owner's opinion on the look.
 
 To do:
 1. **One complete video** made with the skill. Needed from the owner: channel name, topic and draft (a real `.docx` also closes row 12), sources, voice recording or captions-only. The demos in `examples/` are not this video.
 
+**Owner's rule (2026-12-26):** never change an agreed rule without agreement; adapt whatever the owner sends to the style; ask when unsure. To confirm: the ochre `gold` for light and flame, and brick stardust.
+
 Open rows: see `references/known-issues.md` (12 waits for the real draft). Next free row: 78. Keep the owner's row numbers.
 <!-- PENDING:END -->
 
 ## State (rewritten by `node scripts/wide.mjs handoff --dev [--run-tests] [--note "..."]`)
 <!-- STATE:BEGIN -->
-_Generated 2026-12-25 20:24 by `node scripts/wide.mjs handoff --dev`._
-- Version: **0.9.0**; git HEAD 73fb2d9, 42 uncommitted file(s)
+_Generated 2026-12-26 03:58 by `node scripts/wide.mjs handoff --dev`._
+- Version: **0.10.0**; git HEAD 73fb2d9, 45 uncommitted file(s)
 - Styles: graphite-sky, midnight-mint, paper-ink, plum-lavender, toolemi-wide
 - Tests: TESTS PASSED (default suites)
 - Open issues (10):
@@ -80,10 +82,9 @@ _Generated 2026-12-25 20:24 by `node scripts/wide.mjs handoff --dev`._
 - #72 0.5.0 changes (render_parts checks, thumbnail tool, text safety, `run` inside a project, `wide.cmd`, `conclusi
 
 Latest CHANGELOG entry:
-## 0.9.0 — 2026-12-25
-- **Icon pack:** the owner's 125 icons (philosophy, psychology, sociology, politics, biology, video) as `icon(name, …)` (`core/pack.js`); drawn with the ink brush, so they draw themselves and follow the style's colours.
-- `scripts/import_icons.py` turns `assets/ink-icons/` (SVG + manifest) into the engine data and the list in `references/pack.md`.
-- `paper-ink` has a `gold` token; `wide.mjs cast paper-ink` adds six pack sheets.
+## 0.10.0 — 2026-12-26
+- **Fixed:** 0.9.0 showed the icon pack's own mixed colours, against the agreed one-accent rule. Now one colour per icon: natural colour from the style's palette, else the accent (subject) or grey (`focus: false`).
+- **Places** (`core/places.js`, `references/places.md`): home, city, sea, forest, mountain, room, drawn by a feather quill with stardust, then watercolour. Demo in `examples/places-demo/`.
 <!-- STATE:END -->
 
 ## Session notes (newest last; add with `handoff --dev --note "..."`)
@@ -98,4 +99,5 @@ Latest CHANGELOG entry:
 - 2026-12-24: next chat: icon/character pack, then one full video
 - 2026-12-25: 0.7.0: cute cast and Toolemi icons built; waiting for the owner's opinion, then one full video
 - 2026-12-25: 0.8.0: paper-ink style built; waiting for the owner's opinion, then one full video
+- 2026-12-26: 0.10.0: colour rule fixed, places added; the owner is about to test on Windows
 <!-- SESSIONS:END -->

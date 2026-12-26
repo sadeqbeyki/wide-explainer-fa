@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.10.0 — 2026-12-26
+- **Fixed:** 0.9.0 showed the icon pack's own mixed colours, against the agreed one-accent rule. Now one colour per icon: natural colour from the style's palette, else the accent (subject) or grey (`focus: false`).
+- **Places** (`core/places.js`, `references/places.md`): home, city, sea, forest, mountain, room, drawn by a feather quill with stardust, then watercolour. Demo in `examples/places-demo/`.
 ## 0.9.0 — 2026-12-25
 - **Icon pack:** the owner's 125 icons (philosophy, psychology, sociology, politics, biology, video) as `icon(name, …)` (`core/pack.js`); drawn with the ink brush, so they draw themselves and follow the style's colours.
 - `scripts/import_icons.py` turns `assets/ink-icons/` (SVG + manifest) into the engine data and the list in `references/pack.md`.

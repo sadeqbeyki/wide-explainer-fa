@@ -2,12 +2,16 @@
 ```js
 import { icon, ICONS, PACK_GROUPS, labelOf } from './core/pack.js';
 icon('owl', 600, 420, 1.2, p, t);                        // origin = centre; box 256 × 256 at s = 1
-icon('ballot-box', 960, 760, 1.5, p, t, { wash: false }); // o: wash (false | token), ground, dot, col, float
+icon('ballot', 960, 760, 1.5, p, t, { focus: false });  // o: tone, focus, wash: false, ground, dot, col, float
 ```
 The lines draw themselves; works in every style, made for `paper-ink`. See them all: `node scripts/wide.mjs cast paper-ink --out <dir>` (six `pack-*.png`).
 - To stand an icon on the scene's ground line at y: put its centre at `y - 80 * s`, with `ground: false`.
 - One to three per shot. A small icon (s 0.8) supports; a large one (s 2) is the shot.
-- The pack's washes (red, blue, gold, green) are quiet watercolour. For the strict one-accent look pass `{ wash: 'amber' }` or `false`.
+## Colour (agreed rule, do not change without the owner)
+- One colour per icon. The colours in the SVG files are **not** used.
+- A thing with its own colour keeps it in the style's tone: green (leaf, seed, root, ecosystem…), blue (fish, cell, globe, sleep…), ochre (bulb, torch, candle, star, bell, flame), rose (heart, brain, flower, butterfly…). The list is `NATURAL` in `pack.js`.
+- Everything else: the accent (brick in `paper-ink`) when it is the subject; `focus: false` = grey when it supports. One brick-red thing per shot.
+- `tone:` sets the colour a moment calls for (a dying leaf: `'amber'` or `'mist'`).
 
 **Adding icons:** put the SVG in `assets/ink-icons/<group>/`, add it to `manifest.json`, run `python3 scripts/import_icons.py`.
 <!-- list -->

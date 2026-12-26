@@ -126,7 +126,7 @@ function castSheets(args = []) {   // the characters / icons of the kit drawn in
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'wide-cast-'));
   let r = run(process.execPath, [fileURLToPath(import.meta.url), 'new', 'p', '--style', sid, '--dir', T]); if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1); }
   const ink = /\bink:\s*true/.test(fs.readFileSync(path.join(SKILL, 'styles', sid, 'theme.js'), 'utf8')), page = ink ? 'sheet-ink.html' : 'sheet-cast.html';
-  for (const [name, query] of ink ? ['people', 'nature', 'philosophy', 'psychology', 'sociology', 'politics', 'pack-philosophy', 'pack-psychology', 'pack-sociology', 'pack-politics', 'pack-biology', 'pack-video'].map((n) => [n, n]) : [['people', 'people'], ['faces', 'faces'], ['icons', 'icons'], ['props', 'props'], ['paper', 'people&light=1']]) {
+  for (const [name, query] of ink ? ['people', 'nature', 'philosophy', 'psychology', 'sociology', 'politics', 'pack-philosophy', 'pack-psychology', 'pack-sociology', 'pack-politics', 'pack-biology', 'pack-video', 'places'].map((n) => [n, n]) : [['people', 'people'], ['faces', 'faces'], ['icons', 'icons'], ['props', 'props'], ['paper', 'people&light=1']]) {
     const file = path.join(out, `cast-${sid}-${name}.png`); r = run(process.execPath, [path.join(T, 'p', 'tools', 'snap.mjs'), `${page}?sheet=${query}`, file], { cwd: path.join(T, 'p') });
     if (r.status !== 0 || !fs.existsSync(file)) { console.error('could not render (is Chrome installed? run: node wide.mjs doctor)\n' + (r.stderr || r.stdout)); process.exit(1); } console.log('saved ' + file);
   }
