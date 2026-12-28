@@ -15,14 +15,14 @@ const isLat = (s) => /[A-Za-z]/.test(s) && !/[\u0600-\u06FF]/.test(s);
 const mergeLatin = (ws) => { const out = []; for (const w of ws) { const l = out[out.length - 1]; if (l && isLat(l.txt) && isLat(w.txt)) { l.txt += ' ' + w.txt; l.hi = l.hi || w.hi; } else out.push({ ...w }); } return out; };
 
 export function buildCaptions(script) {
-  caps = []; mode = script.captions || 'phrase'; END.s = script.endScreen ?? 20; if (mode === 'off') return caps;
+  caps = []; mode = script.captions || 'phrase'; END.s = script.ending ? Math.max(script.endScreen ?? 0, (script.ending.seconds ?? 8) + (script.ending.logo ?? 3)) : script.endScreen ?? 20; if (mode === 'off') return caps;
   script.lines.forEach((ln, i) => {
     if (ln.nocap) return;
     const chunks = (ln.caps || '').split('|').map((s) => s.trim()).filter(Boolean); if (!chunks.length) return;
     const ws = lineWords(i); if (!ws.length) return;
     anchorChunks(ws, chunks).forEach((a, j) => { if (!a.found) console.warn(`caption not found in the spoken words (line ${i}): ${chunks[j]} — check the phrase or the ORDER of the phrases`); caps.push({ line: i, s: ws[a.idx].s - 0.05, words: mergeLatin(chunks[j].split(/\s+/).map((w) => ({ txt: w.replace('*', ''), hi: w.startsWith('*') }))) }); });
   });
-  caps.forEach((c, k) => { const next = caps[k + 1], lineEnd = T.lines[c.line].end; c.e = next ? (next.s - lineEnd > 0.9 && next.line !== c.line ? lineEnd + 0.5 : next.s) : T.dur; });
+  caps.forEach((c, k) => { const next = caps[k + 1], lineEnd = T.lines[c.line].end; c.e = next ? (next.s - lineEnd > 0.9 && next.line !== c.line ? lineEnd + 0.5 : next.s) : Math.min(T.dur, lineEnd + 0.5); });
   return caps;
 }
 export const captionList = () => caps;

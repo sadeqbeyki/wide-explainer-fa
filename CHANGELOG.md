@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.0 — 2026-12-27
+- **Sound:** the voice stays at 48 kHz (was 24 kHz); the `tanh` master stage is gone; light 2:1 compression (`"compress": false` turns it off); -14 LUFS with a clean limiter.
+- **Ending:** `script.json` `ending` (from `channel.json`): video suggestions → typed two-language card → logo; `finale()`, `endStart()`.
+- **Pictures:** `photo()` with zoom and highlight, `script.json` `images`, `tools/paper_shot.mjs`, `references/images.md`.
+- **Rules:** narrative rhythm (`references/narrative.md`); log problems at once and hand the file back; ask about installed tools on first use only; suggest a new chat at stage ends.
+- The demo film without `ending` draws as before (golden record unchanged).
+
+## 0.11.0 — 2026-12-27
+From a fix pack made with an older version (0.3.x); only what was still missing here.
+- **Voice:** loud recordings are no longer clipped (`data/narration_clean.wav` for the soundtrack, a peak limiter in `mix.py`); `outro` works with a recording; a warning when a chapter title was probably not read; a replaced recording is transcribed again; recognition leaves one core free (`WIDE_THREADS`).
+- **Picture:** `stamp()` fits its text (short stamps unchanged); the last caption closes after its sentence; thumbnail layout `"side"` (`artStyle`: `frame` | `mist`).
+- **Tools:** `audio_check.py`; `run-job.cmd` in new projects; `--from` / `--note-file` for Persian text; `describe` prints the size of the sources block; `variety_lint` allows shots/12 uses of a motif above 40 shots.
+- **Rules:** Claude never runs `sources confirm`; ask whether chapter titles are read; no Persian inside shell commands; keep line endings; title ≤ 60 and description ≤ 5000 characters.
+- `youtube.md` now points to `thumbnail.md`. The default style draws as before (golden record unchanged).
+
 ## 0.10.1 — 2026-12-26
 - **Fixed:** the skill could not be uploaded to claude.ai (more than 200 files). The 125 SVG files are now one file, `assets/ink-icons.json`; the drawings are unchanged.
 - `scripts/make_upload.py` makes the upload zip (SKILL.md at the top, no `.git`, file limit checked).

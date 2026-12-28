@@ -70,6 +70,79 @@ class Tools(unittest.TestCase):
         d = Path(tempfile.mkdtemp()); L = [{'text': 'یک دو سه چهار', 'gap': 1.4}, {'text': 'عنوان فصل', 'silent': True}, {'text': 'پنج شش'}]
         (d / 'script.json').write_text(json.dumps({'title': 'آزمون', 'chapters': [{'title': 'الف', 'line': 0}], 'lines': L}, ensure_ascii=False), encoding='utf-8'); r = self.sh(SK / 'scripts' / 'recording_sheet.py', d); self.assertEqual(r.returncode, 0, r.stderr)
         t = (d / 'renders' / 'recording' / 'recording-script.md').read_text(encoding='utf-8'); self.assertIn('۱.۴ ثانیه مکث', t); self.assertIn('نخوانید', t)
+class Voice(unittest.TestCase):
+    """The voice path, with tones instead of speech and a ready recognition cache (no Whisper model is needed)."""
+    LINES = ['همکاری برای همه سود دارد', 'فصل سوم', 'اعتماد آرام ساخته می‌شود']; HEARD = [LINES[0], LINES[2]]
+    def make(self, amp=0.3, **extra):
+        import numpy as np, fa_text, fa_align   # imported here, before any output is captured
+        from scipy.io import wavfile
+        self.fa = fa_align; d = Path(tempfile.mkdtemp(prefix='wide-voice-')); (d / 'data').mkdir(); sr = 24000
+        tone = lambda sec: amp * np.sin(2 * np.pi * 200 * np.arange(int(sec * sr)) / sr); gap = np.zeros(int(0.6 * sr))
+        wavfile.write(d / 'rec.wav', sr, np.concatenate([gap, tone(2.0), gap, tone(2.2), gap]).astype(np.float32))
+        (d / 'script.json').write_text(json.dumps({'lines': [{'text': t} for t in self.LINES], 'chapters': [{'line': 0}, {'line': 1}], **extra}, ensure_ascii=False), encoding='utf-8')
+        segs, _ = fa_align.speech_segments(d / 'rec.wav')
+        (d / 'data' / 'asr_cache.json').write_text(json.dumps({f'{s:.2f}-{e:.2f}': h for (s, e), h in zip(segs, self.HEARD)}, ensure_ascii=False), encoding='utf-8')
+        return d
+    def go(self, d): return run(self.fa.run, d, str(d / 'rec.wav'))[1]
+    def lines(self, d): return json.loads((d / 'data' / 'lines.json').read_text(encoding='utf-8'))
+    def test_hot_recording_is_not_clipped(self):
+        import numpy as np
+        from scipy.io import wavfile
+        d = self.make(amp=3.3); self.go(d); w = wavfile.read(d / 'data' / 'narration.wav')[1].astype(int)
+        self.assertEqual(int((np.abs(w) >= 32767).sum()), 0); self.assertGreater(np.abs(w).max(), 25000)
+    def test_unread_title_is_reported(self):
+        d = self.make(); out = self.go(d); self.assertIn('probably NOT read', out); self.assertIn('--lines 1', out)
+    def test_outro(self):
+        for extra, want in (({}, 0.9), ({'outro': 4.9}, 4.9)):
+            d = self.make(**extra); self.go(d); L = self.lines(d); self.assertAlmostEqual(L['duration'] - L['lines'][-1]['end'], want + 0.6, delta=0.05)
+    def test_ending_card_never_covers_speech(self):
+        d = self.make(outro=3.2, ending={'fa': 'آ', 'en': 'a'}); self.go(d); L = self.lines(d); self.assertAlmostEqual(L['duration'] - L['lines'][-1]['end'], 11 + 0.6, delta=0.05)
+    def test_soundtrack_copy_is_full_band_and_mix_is_at_youtube_loudness(self):
+        import numpy as np
+        from scipy.io import wavfile
+        d = self.make(amp=3.3); self.go(d); self.assertEqual(wavfile.read(d / 'data' / 'narration.wav')[0], 48000)
+        (d / 'data' / 'cues.json').write_text(json.dumps({'duration': self.lines(d)['duration'], 'cues': []}), encoding='utf-8')
+        r = subprocess.run([sys.executable, str(SK / 'engine' / 'tools' / 'mix.py'), str(d)], capture_output=True, text=True, encoding='utf-8'); self.assertEqual(r.returncode, 0, r.stderr)
+        e = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(d / 'data' / 'mix.wav'), '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
+        self.assertAlmostEqual(float(e.rsplit('I:', 1)[1].split('LUFS')[0]), -14, delta=1.0)
+    def test_replaced_recording_drops_the_cache(self):
+        d = self.make(); self.go(d); (d / 'data' / 'segment_text.json').write_text('["a", "b"]', encoding='utf-8')
+        other = (d / 'rec.wav').read_bytes() + b'\0\0\0\0'; (d / 'rec.wav').write_bytes(other)
+        out = run(self.fa.new_recording, d, str(d / 'rec.wav'))[1]
+        self.assertIn('recording changed', out); self.assertFalse((d / 'data' / 'asr_cache.json').exists()); self.assertTrue((d / 'data' / 'segment_text.old.json').exists())
+    def test_same_recording_keeps_the_cache(self):
+        d = self.make(); self.go(d); self.assertNotIn('recording changed', self.go(d)); self.assertTrue((d / 'data' / 'asr_cache.json').exists())
+    def test_threads_leave_a_core_free(self):
+        import os, fa_align; old = os.environ.pop('WIDE_THREADS', None)
+        try:
+            self.assertEqual(fa_align._threads(), max(1, os.cpu_count() - 1)); os.environ['WIDE_THREADS'] = '2'; self.assertEqual(fa_align._threads(), 2)
+        finally:
+            os.environ.pop('WIDE_THREADS', None)
+            if old: os.environ['WIDE_THREADS'] = old
+    def test_audio_check(self):
+        d = self.make(amp=3.3); r = subprocess.run([sys.executable, str(SK / 'scripts' / 'audio_check.py'), str(d / 'rec.wav'), '--project', str(d)], capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('above full scale', r.stdout); self.assertIn('words per second', r.stdout)
+
+class Extras(unittest.TestCase):
+    def test_persian_from_a_file_and_run_job(self):
+        import shutil
+        d = Path(tempfile.mkdtemp()); k = d / 'skill'; shutil.copytree(SK, k); (d / 'r.txt').write_text('قاعده‌ی آزمایشی', encoding='utf-8-sig')
+        W = lambda *a: subprocess.run(['node', str(k / 'scripts' / 'wide.mjs'), *a], capture_output=True, text=True, encoding='utf-8', cwd=d)
+        self.assertEqual(W('prefer', '--from', 'r.txt').returncode, 0); self.assertIn('- قاعده‌ی آزمایشی  (', (k / 'channel' / 'rules' / 'preferences.md').read_text(encoding='utf-8'))
+        r = W('issue', 'add', '--from', 'r.txt', '--status', 'open'); self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('| قاعده‌ی آزمایشی |', (k / 'references' / 'known-issues.md').read_text(encoding='utf-8'))
+        r = W('new', 'v', '--style', 'toolemi-wide', '--dir', str(d / 'out')); self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(b'call wide.cmd %*', (d / 'out' / 'v' / 'run-job.cmd').read_bytes())
+    def test_description_size_is_printed_apart(self):
+        d = project([src(1, 'https://example.org', 'q')], [{'text': 'x', 'src': ['s1']}])
+        r = subprocess.run([sys.executable, str(SK / 'scripts' / 'sources.py'), 'describe', str(d), '--compact'], capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('5000', r.stderr); self.assertNotIn('5000', r.stdout); self.assertIn('https://example.org', r.stdout)
+    def test_variety_limit_grows_with_long_videos(self):
+        for n, uses, warns in ((20, 3, True), (96, 8, False), (96, 9, True)):
+            d = Path(tempfile.mkdtemp()); (d / 'src').mkdir(); (d / 'tools').mkdir(); (d / 'script.json').write_text('{"seed":1}')
+            (d / 'tools' / 'variety_lint.mjs').write_text((SK / 'engine' / 'tools' / 'variety_lint.mjs').read_text(encoding='utf-8'), encoding='utf-8')
+            step = n // uses; (d / 'src' / 'shots.js').write_text('\n'.join(f"mk('S{i:02d}', () => {{ {'ic.lock(1)' if i % step == 0 and i // step < uses else ''} }});" for i in range(n)), encoding='utf-8')
+            r = subprocess.run(['node', str(d / 'tools' / 'variety_lint.mjs')], capture_output=True, text=True, encoding='utf-8'); self.assertEqual('"icon:lock" is used' in r.stdout, warns, (n, uses, r.stdout[-300:]))
+
 class OneRun(unittest.TestCase):
     def test_one_download_per_link_and_hand_confirmed_is_not_fail(self):
         seen = []; old = S.fetch_fresh

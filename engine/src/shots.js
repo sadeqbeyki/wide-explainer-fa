@@ -5,7 +5,7 @@ import { ctx, W, H, Z, clamp, lerp, seg, eo, eio, eob, TAU } from './core/lib.js
 import { L, Le, Wd, T as TM } from './core/timing.js';
 import { makeVariety, backdrop, doodle, sticky, ic, kinetic, lineChart, donut, shareBar, network, roll, layout } from './core/variety.js';
 import { T, TINTS, art, dots, bar, text, num, tag, card, thread, fig, claim, stamp, glow, pop, fade, halo, cloud, horizon } from './core/world.js';
-import { chapterCard, twoTone, steps, ringIcon, frame, pageLines, sourceCardOf, endScreen, chapterMarker } from './core/wide.js';
+import { chapterCard, twoTone, steps, ringIcon, frame, pageLines, sourceCardOf, chapterMarker, finale, endStart } from './core/wide.js';
 import { THEME } from './theme.js';
 
 const draw_ = (lt, t0, d = 0.9) => clamp((lt - t0) / d);
@@ -105,8 +105,8 @@ export function buildShots(script = {}) {
     cue(st, 'whoosh', { gain: 0.3 }); cue(st + hz, 'pop', { gain: 0.4 }); cue(st + mb, 'pop', { gain: 0.45 }); }
 
   // ── end screen ──────────────────────────────────────────────────────────────────────────────────
-  { const st = Math.min(L(11) - 0.08, TM.dur - (script.endScreen ?? 20)); const o = { id: 'S14', at: st, chapter: null, nomark: false, note: 'end screen: two tiles kept free for YouTube end-screen elements' };
-    add({ ...o, draw(lt, d, t) { bd(t, o); endScreen(lt, { title: 'ویدیوی بعدی', title2: 'ادامه‌ی ماجرا', brand: script.brand, cta: script.cta || 'همراه شو' }); } });
+  { const st = script.ending ? endStart(script, TM.dur, L(11) - 0.08) : Math.min(L(11) - 0.08, TM.dur - (script.endScreen ?? 20)); const o = { id: 'S14', at: st, chapter: null, nomark: false, note: 'end screen: two tiles kept free for YouTube end-screen elements' };
+    add({ ...o, draw(lt, d, t) { bd(t, o); finale(lt, t, script, TM.dur, { title: 'ویدیوی بعدی', title2: 'ادامه‌ی ماجرا', brand: script.brand, cta: script.cta || 'همراه شو' }); } });
     cue(st, 'whoosh', { gain: 0.3 }); }
 
   return { shots: S, cues: CUES };

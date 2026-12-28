@@ -16,6 +16,8 @@ Chrome draws on the CPU here, so the 4 cores matter and the GPU does not. Use 3 
 ## Option A — your own computer (free, slow but safe)
 `node scripts/render_parts.mjs <project> renders/final.mp4 --seconds 30 --jobs 2` (jobs = CPU cores − 1, each is a separate Chrome). Leave it running overnight; `--budget 280` stops starting new parts after 280 s for environments with a command time limit (run the same command again to continue).
 
+**If your shell stops long commands** (about 60 s), every new project has `run-job.cmd`: it runs one `wide.cmd` command in the background and logs STARTED / FINISHED to `review\job.log` (the start line is written at the top of the file).
+
 ## Option B — GitHub Actions (free cloud, parallel) — the best option for a weak computer
 `.github/workflows/render.yml` renders the video in N parallel parts on GitHub's free runners and gives you a video-only file. **Your voice never leaves your computer**: the cloud only needs `script.json`, `data/lines.json`, `data/words.json` (timing) — no audio.
 1. Create a GitHub repo (public = unlimited free minutes; private = ~2000 free minutes/month). Copy this `.github/` folder and put the project folder at `video/` (without `data/narration.wav` and `data/mix.wav`).

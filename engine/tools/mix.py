@@ -139,6 +139,30 @@ def load_audio(f):
     a = np.frombuffer(out, dtype=np.float32).reshape(-1, 2).astype(np.float64); return a
 
 
+def limit_peaks(v, ceiling):
+    """Look-ahead peak limiter (ffmpeg alimiter): the few very loud peaks of a voice are turned down smoothly instead of being clipped."""
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', f'alimiter=limit={ceiling:.4f}:attack=3:release=80:level=0', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-'],
+                         input=v.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
+    y = np.frombuffer(out, dtype=np.float32).reshape(-1, 2).astype(np.float64)
+    if len(y) < len(v): y = np.vstack([y, np.zeros((len(v) - len(y), 2))])
+    return y[:len(v)]
+
+
+def compress(v):
+    """Light 2:1 compression above -20 dBFS: quietly spoken passages come closer to the loud ones, without pumping. script.json "compress": false turns it off."""
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'acompressor=threshold=0.1:ratio=2:attack=15:release=250:knee=4', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-'],
+                         input=v.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
+    y = np.frombuffer(out, dtype=np.float32).reshape(-1, 2).astype(np.float64)
+    return np.vstack([y, np.zeros((max(0, len(v) - len(y)), 2))])[:len(v)]
+
+
+def lufs(v):
+    """integrated loudness (EBU R128) as ffmpeg measures it"""
+    err = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'],
+                         input=v.astype(np.float32).tobytes(), capture_output=True, check=True).stderr.decode('utf-8', 'ignore')
+    return float(err.rsplit('I:', 1)[1].split('LUFS')[0])
+
+
 mix = np.zeros((N, 2))
 # voice
 vf = P / 'data/narration.wav'
@@ -146,6 +170,9 @@ voice = None
 if vf.exists():
     v = load_audio(vf)[:N]; voice = np.zeros((N, 2)); voice[:len(v)] = v
     rms = np.sqrt(np.mean(voice ** 2) + 1e-12); voice *= db(-19) / rms
+    if script.get('compress', True):
+        voice = compress(voice); voice *= db(-19) / (np.sqrt(np.mean(voice ** 2)) + 1e-12)
+    voice = limit_peaks(voice, db(-3))
     mix += voice
 # music
 mus = script.get('music', 'bed')
@@ -166,8 +193,13 @@ for c in cj['cues']:
     x = lp(x, 5000) * db(LEVEL[c['type']]) * c.get('gain', 1.0) / (np.abs(x).max() + 1e-9) * 0.9
     i = int(c['t'] * SR); n = min(len(x), N - i)
     if n > 0 and i >= 0: pan = c.get('pan', 0.0); mix[i:i + n, 0] += x[:n] * (1 - max(0, pan)); mix[i:i + n, 1] += x[:n] * (1 + min(0, pan))
-# master: gentle soft-clip, peak -1 dBFS
-mix = np.tanh(mix * 1.2) / 1.2
-mix *= db(-1) / (np.abs(mix).max() + 1e-9)
+# master: no waveform shaping. With a voice: YouTube's usual loudness (-14 LUFS) under a clean look-ahead limiter; without one (drafts): peak -1 dBFS
+if voice is not None and np.abs(voice).max() > 1e-4:
+    g = db(-14 - lufs(mix))
+    for _ in range(2):                       # the limiter takes a little loudness away: correct once
+        out = limit_peaks(mix * g, db(-1.5)); g *= db(-14 - lufs(out))
+    mix = limit_peaks(mix * g, db(-1.5))
+else:
+    mix *= db(-1) / (np.abs(mix).max() + 1e-9)
 wavfile.write(P / 'data/mix.wav', SR, (mix * 32767).astype(np.int16))
 print(f"data/mix.wav: {DUR:.2f} s · voice: {'yes' if voice is not None else 'NO (captions-only)'} · music: {mus} · {len(cj['cues'])} cues")

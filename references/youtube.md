@@ -19,7 +19,11 @@ Name every statistic's source **aloud**, in the sentence, before the number: who
 `node scripts/wide.mjs py scripts/srt.py <project>` → `renders/subs/fa.srt` (+ `.vtt`). Upload in Studio → Subtitles → Persian. On-screen phrases are design; the subtitle file is the accessible full text.
 
 ## Thumbnail
-`node tools/capture.mjs thumb review/thumb.jpg <t> "عنوان کوتاه (≤ ۴ کلمه)" ["زیرعنوان"]` → 1280×720 JPEG from a night-world frame at time `t` (no caption, no mark) with a big Lalezar title on the right. Rules: one idea, ≤ 4 words, readable at 160 px wide, no clutter, amber word for the key word; choose a frame with one clear figure. Check it small. Keep it under 2 MB.
+Drawn by the kit apart from the video: see `thumbnail.md` (the picture has no text; `node scripts/wide.mjs thumbnail <project>` adds the title). Do not take a frame with `capture.mjs thumb`: it carries the shot's own text.
 
 ## Final delivery package (made last, at the end)
 1. `renders/final.mp4` (1080p, 24 fps, AAC) · 2. thumbnail JPEG (+ 2 variants) · 3. three title options (≤ 60 characters, keyword first) · 4. description: two hook lines, chapters, sources with links, hashtags (3-5; the first three show above the title) · 5. `fa.srt` · 6. a pinned comment suggestion (the question that continues the video).
+
+**End screen elements:** each has its own start and end time inside the last 5-20 s; end them where the closing card begins.
+
+**Limits:** title at most 60 characters here (keyword first); description at most 5000 characters with everything in it (8 sources can take about 4800).

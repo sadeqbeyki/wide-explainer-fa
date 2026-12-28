@@ -6,7 +6,9 @@
 //     "title": [ { "t": "۱۵۸ نشانه‌ی", "col": "fog" }, { "t": "دروغ", "col": "amber" } ],   pieces in READING order: the first one stands at the RIGHT
 //     "label": "یک جمله‌ی کوتاه",              small sentence on a cream label with dark text (optional)
 //     "logo": "نام کانال" | { "image": "assets/logo.png" },   bottom left (default: script.json brand; "" = none)
-//     "titleAt": "top" | "bottom", "titleSize": 190, "titleDy": 0, "labelDy": 0 }   (Dy = nudge in px, to keep text off the face)
+//     "titleAt": "top" | "bottom", "titleSize": 190, "titleDy": 0, "labelDy": 0,   (Dy = nudge in px, to keep text off the face)
+//     "layout": "side",                        picture in a 4:5 box on the left, title pieces stacked on the right (one per line, top first)
+//     "artStyle": "frame" | "mist" }           side layout only: rounded frame with an accent edge (default), or soft edges
 // Face rule: the art may show the person's own face; never the face of another real person.
 import { setCtx, W, H } from './core/lib.js';
 import { THEME } from './theme.js';
@@ -17,11 +19,44 @@ const colOf = (c) => (T[c] || c || T.fog);
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image not found: ' + src)); i.src = src; });
 const rtlW = (s, size, role) => { cx.save(); cx.font = font(role, size); cx.direction = 'rtl'; const w = cx.measureText(s).width; cx.restore(); return w; };
 
+// layout "side": the picture in a 4:5 box on the LEFT (rounded frame with an accent edge, or soft misty edges), the title stacked on the RIGHT
+async function sideLayout(spec, brand) {
+  bg(2.6, false, null);
+  const box = { x: 90, y: 90, w: 720, h: 900 }, mist = spec.artStyle === 'mist';
+  if (!mist) halo(box.x + box.w / 2, box.y + box.h / 2, 640, T.amber, 0.14);
+  if (spec.art) {
+    const im = await loadImg(spec.art), s = Math.max(box.w / im.width, box.h / im.height), dw = im.width * s, dh = im.height * s, [fx, fy] = spec.focus || [0.5, 0.5];
+    const off = document.createElement('canvas'); off.width = box.w; off.height = box.h; const o = off.getContext('2d');
+    if (!mist) { o.beginPath(); o.roundRect(0, 0, box.w, box.h, 44); o.clip(); }
+    o.drawImage(im, -(dw - box.w) * fx, -(dh - box.h) * fy, dw, dh);
+    if (mist) {   // rectangular fade on the four edges (an oval mask ate faces near the edge)
+      o.globalCompositeOperation = 'destination-out'; const f = 130;
+      for (const [x0, y0, x1, y1] of [[0, 0, f, 0], [box.w, 0, box.w - f, 0], [0, 0, 0, f], [0, box.h, 0, box.h - f]]) { const g = o.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = g; o.fillRect(0, 0, box.w, box.h); }
+    }
+    cx.drawImage(off, box.x, box.y);
+  }
+  if (!mist) { cx.save(); cx.strokeStyle = T.amber; cx.lineWidth = 8; cx.beginPath(); cx.roundRect(box.x, box.y, box.w, box.h, 44); cx.stroke(); cx.restore(); }
+  const pieces = (Array.isArray(spec.title) ? spec.title : [{ t: String(spec.title || ''), col: 'fog' }]).filter((p) => p.t), R = W - 90, maxW = R - (box.x + box.w + 70);
+  let size = spec.titleSize || 200; while (size > 80 && Math.max(...pieces.map((p) => rtlW(p.t, size, 'num'))) > maxW) size -= 4;
+  const ls = 62, lw = spec.label ? Math.min(maxW, rtlW(spec.label, ls, 'cap') + 80) : 0, lh = size * 1.12, blockH = pieces.length * lh + (spec.label ? ls * 1.75 + 40 : 0), y0 = (H - blockH) / 2 + size * 0.85 + (spec.titleDy || 0);
+  pieces.forEach((p, i) => { cx.save(); cx.font = font('num', size); cx.direction = 'rtl'; cx.textAlign = 'right'; cx.lineJoin = 'round'; cx.lineWidth = size * 0.11; cx.strokeStyle = T.night; cx.strokeText(p.t, R, y0 + i * lh); cx.fillStyle = colOf(p.col); cx.fillText(p.t, R, y0 + i * lh); cx.restore(); });
+  if (spec.label) {
+    const h = ls * 1.75, y1 = y0 + (pieces.length - 1) * lh + size * 0.45 + (spec.labelDy || 0);
+    cx.save(); cx.fillStyle = T.cream; cx.beginPath(); cx.roundRect(R - lw, y1, lw, h, 22); cx.fill(); cx.font = font('cap', ls); cx.direction = 'rtl'; cx.textAlign = 'right'; cx.fillStyle = THEME.light.fog; cx.fillText(spec.label, R - 40, y1 + h * 0.67, lw - 80); cx.restore();
+  }
+  const logo = spec.logo === undefined ? brand : spec.logo;   // top right here: the left side is the picture, the bottom right is YouTube's duration badge
+  if (logo) {
+    if (logo.image) { const im = await loadImg(logo.image), hh = 80, ww = im.width * hh / im.height; cx.drawImage(im, R - ww, 60, ww, hh); }
+    else { cx.save(); cx.font = font('cap', 50); cx.direction = 'rtl'; cx.textAlign = 'right'; cx.fillStyle = T.fog; cx.fillText(logo, R - 36, 112); cx.fillStyle = T.amber; cx.beginPath(); cx.arc(R - 10, 96, 11, 0, Math.PI * 2); cx.fill(); cx.restore(); }
+  }
+}
+
 async function main() {
   for (const f of [...new Set([...THEME.fontsToLoad, ...Object.values(THEME.FONT).map((x) => x.replace('{s}', 100))])]) await document.fonts.load(f, 'آب Ab');
   const spec = await (await fetch('thumb.json?' + Date.now())).json().catch(() => { throw new Error('thumb.json is missing in the project folder'); });
   let brand = ''; try { brand = (await (await fetch('script.json')).json()).brand || ''; } catch {}
   setCtx(cx); cx.setTransform(K, 0, 0, K, 0, 0); setLight(false);
+  if (spec.layout === 'side') { await sideLayout(spec, brand); document.title = 'done'; return; }
   if (spec.art) {   // the art, cropped to 16:9 around `focus`
     const im = await loadImg(spec.art), s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s, [fx, fy] = spec.focus || [0.5, 0.5];
     cx.drawImage(im, -(dw - W) * fx, -(dh - H) * fy, dw, dh);

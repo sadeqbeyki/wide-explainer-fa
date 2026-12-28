@@ -35,7 +35,7 @@ for i, ln in enumerate(S['lines']):
         elif re.search(r'[.?!]$', w) and w is not toks[-1]: t += 0.32
     lines.append({'i': i, 'text': ln['text'], 'start': round(start, 3), 'end': round(t, 3)})
     t += float(ln.get('gap', S.get('gap', 0.32)))
-dur = lines[-1]['end'] + float(S.get('outro', 0.9))
+dur = lines[-1]['end'] + max(float(S.get('outro', 0.9)), S['ending'].get('seconds', 8) + S['ending'].get('logo', 3) if S.get('ending') else 0)
 (P / 'data').mkdir(exist_ok=True)
 (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur, 3), 'estimated': True, 'lines': lines}, indent=1), encoding='utf-8')
 (P / 'data/words.json').write_text(json.dumps(words, indent=1), encoding='utf-8')

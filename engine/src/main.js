@@ -8,6 +8,7 @@ import { draw as drawFrame } from './core/render.js';
 import { loadAssets } from './core/assets.js';
 import { loadSources } from './core/sources.js';
 import { THEME } from './theme.js';
+import { loadImages } from './core/wide.js';
 
 const cv = document.getElementById('cv'); cv.width = Math.round(W * RES); cv.height = Math.round(H * RES);
 setCtx(cv.getContext('2d', { willReadFrequently: true, alpha: false }));
@@ -18,7 +19,7 @@ const OP = (window.OP = { ready: false });
     for (const f of [...new Set([...THEME.fontsToLoad, ...Object.values(THEME.FONT).map((f) => f.replace('{s}', 100))])]) await document.fonts.load(f, 'آب Ab');
     await loadAssets(); await loadSources();
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
-    await loadTiming(); setIds(script.lines);
+    await loadImages(script); await loadTiming(); setIds(script.lines);
     buildCaptions(script);
     const { shots, cues } = buildShots(script);
     shots.sort((a, b) => a.at - b.at);

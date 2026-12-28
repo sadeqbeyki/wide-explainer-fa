@@ -158,4 +158,14 @@ export function claim(s, x, y, p = 0, sc = 1, rot = 0.04, light = false) {
   if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.font = font('body', 44); const w = ctx.measureText(s).width + 70; ctx.fillStyle = light ? `rgba(${RGB.ink},.08)` : `rgba(${RGB.fog},.08)`; ctx.beginPath(); ctx.roundRect(-w / 2, -58, w, 116, 18); ctx.fill();
   text(s, 0, 4, 44, { f: 'body', col: light ? T.navy : T.fog }); if (p > 0) { ctx.strokeStyle = T.brick; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-w / 2 - 12, 8); ctx.lineTo(lerp(-w / 2 - 12, w / 2 + 12, eo(p)), 8 - 20 * eo(p)); ctx.stroke(); } ctx.restore();
 }
-export function stamp(s, x, y, sc = 1, rot = -0.12, col = T.brick) { if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.globalAlpha = 0.92; ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(-150, -62, 300, 124, 16); ctx.stroke(); ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-140, -52, 280, 104, 10); ctx.stroke(); text(s, 0, 6, 62, { f: 'num', col }); ctx.restore(); }
+export function stamp(s, x, y, sc = 1, rot = -0.12, col = T.brick) {
+  if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.globalAlpha = 0.92; ctx.strokeStyle = col;
+  // the frame is fitted to the text: 300x124 for a short stamp; wider, then two lines, for a long one; shrunk as a whole beyond 640
+  const size = 62, W1 = (v) => ctx.measureText(v).width; ctx.font = font('num', size); ctx.letterSpacing = '0px'; let lines = [String(s)];
+  const ws = String(s).split(' ');
+  if (ws.length > 1 && W1(s) > 360) { let best = null; for (let i = 1; i < ws.length; i++) { const a = ws.slice(0, i).join(' '), b = ws.slice(i).join(' '), m = Math.max(W1(a), W1(b)); if (!best || m < best.m) best = { a, b, m }; } lines = [best.a, best.b]; }
+  const lh = size * 1.1, bw = Math.max(300, Math.max(...lines.map(W1)) + 70), bh = 124 + (lines.length - 1) * lh, k = Math.min(1, 640 / bw); ctx.scale(k, k);
+  ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 16); ctx.stroke(); ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-bw / 2 + 10, -bh / 2 + 10, bw - 20, bh - 20, 10); ctx.stroke();
+  lines.forEach((ln, i) => text(ln, 0, 6 + (i - (lines.length - 1) / 2) * lh, size, { f: 'num', col }));
+  ctx.restore();
+}

@@ -435,17 +435,21 @@ def describe(P, compact=False):
     by = {x['id']: x for x in data['sources']}; seen = []
     for sid in used:
         if sid in by and sid not in seen: seen.append(sid)
-    print('منابع:')
+    out = ['منابع:']
+    def done():
+        print('\n'.join(out)); n = len('\n'.join(out))
+        print(f"sources block: {n} characters. YouTube allows 5000 for the WHOLE description (hook, chapters, hashtags too){': TOO LONG' if n > 5000 else ': little room left, count the whole description' if n > 4000 else ''}", file=_s.stderr)
     if not compact:
-        for sid in seen: s = by[sid]; print(f"• {s['who']} ({s['year']}) — {s['claim'] if 'claim' in s else s['what_fa']} — {s['url']}")
-        return
+        for sid in seen: s = by[sid]; out.append(f"• {s['who']} ({s['year']}) — {s['claim'] if 'claim' in s else s['what_fa']} — {s['url']}")
+        return done()
     groups = {}
     for sid in seen: groups.setdefault(by[sid].get('what_fa', ''), []).append(by[sid])
     for kind, items in groups.items():
-        print(f"\n{kind}:")
+        out.append(f"\n{kind}:")
         for s in sorted(items, key=lambda x: (str(x.get('who', '')), str(x.get('year', '')))):
             j = f" · {s['journal']}" if s.get('journal') else ''
-            print(f"• {s['who']} ({s['year']}){j} — {s.get('url', '')}")
+            out.append(f"• {s['who']} ({s['year']}){j} — {s.get('url', '')}")
+    done()
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['init', 'check', 'verify', 'describe', 'handoff', 'confirm', 'claims']); ap.add_argument('project'); ap.add_argument('extra', nargs='*'); ap.add_argument('--online', action='store_true'); ap.add_argument('--compact', action='store_true'); a = ap.parse_args(); P = Path(a.project)

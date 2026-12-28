@@ -18,6 +18,9 @@ Commands: `node scripts/wide.mjs issue list --open` · `issue add "<problem>" --
 | 47 | Extends #24: when the recognizer loops on a segment, the last words of the sentence can be lost and the aligner glues them to the NEXT segment, so `words.py` prints a false "NO pause between the neighbouring lines" for a silent title although the audio has a clear pause (lie-1, two chapter cards; the speaker listened and confirmed). Raising `max_tokens_per_second` does not help: the loops only get longer | **worked around**: in `data/segment_text.json` move the lost words back to the previous segment (same number of segments), run `words.py` again. **open**: take the pause length from the ffmpeg silencedetect gap between the two segments, not from which segment the words were assigned to |
 | 70 | In the demo project (shot S04, about 18 s) the source card «مؤسسه‌ی الف» covers the label «موافق» under the 60% ring (seen in every style) | **open:** demo layout only |
 | 72 | 0.5.0 changes (render_parts checks, thumbnail tool, text safety, `run` inside a project, `wide.cmd`, `conclusionCard`, Chrome fallback for sources) were run on Linux and a local server only | **partly checked** on the owner's Windows PC (0.5.0): doctor, setup, selftest, new, check, frames, thumbnail, mix, render_parts (three runs), sources verify/handoff passed. **Open:** 0.6.x (claims, import_docx) not run on Windows |
+| 100 | Audible breaths before sentences and between words in the owner's recording (test.mp3): make them quieter or handle them better | **open: for the next chat** (2026-12-27) |
+| 101 | Owner needs a recording and export guide for Audacity 4.0 (format, settings, peak level); the last recording peaked at +11.4 dBFS | **open: for the next chat** (2026-12-27) |
+| 102 | Sound sample chosen: B (no compression) preferred; C sounds a bit bassy and the viewer cannot adjust bass. Compression is still the default in mix.py | **open: for the next chat** (2026-12-27) |
 
 ## Fixed / built (history)
 
@@ -87,3 +90,25 @@ Commands: `node scripts/wide.mjs issue list --open` · `issue add "<problem>" --
 | 75 | A source already confirmed by hand was printed as `FAIL` | 0.6.1 |
 | 76 | Demo shot S07: heading closer than 3 % to the top edge | 0.6.1 |
 | 77 | Project wrapper: «skill folder was not found» suggested `set WIDE_SKILL=`, which does nothing in PowerShell (the person moved the skill folder) | 0.6.2 |
+| 78 | Loud exports (peaks above 0 dBFS) were clipped when converted to 16-bit; the mix had no peak limiter (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 79 | An unread chapter title was glued into the next words with no warning, and the workflow never asked whether titles are read (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 80 | A replaced recording could reuse the recognition cache and segment_text.json of the old one (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 81 | Speech recognition took every CPU core and the computer froze (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 82 | Persian typed inside shell commands can be garbled; prefer / issue add / handoff only took text on the command line (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 83 | Long commands are cut off by shells with a ~60 s limit (new: run-job.cmd in every project) (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 84 | script.json outro was ignored when timing came from a voice recording (fixed 0.9 s tail) (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 85 | The last caption stayed until the end of the video when there is no end screen (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 86 | A long stamp() text ran out of its fixed frame (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 87 | variety_lint allowed a motif in 2 shots only, even in videos with ~100 shots (now shots/12 above 40 shots) (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 88 | sources confirm: the workflow did not forbid Claude to run it (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 89 | Editing files with Python on Windows turns line endings into CRLF (workflow rule) (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 90 | The YouTube 5000-character description limit was not counted (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 91 | New: audio_check.py and a side thumbnail layout (picture left, title right) (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 92 | youtube.md still told to make the thumbnail with capture.mjs thumb, against thumbnail.md (friend fix pack) — **fixed: see CHANGELOG 0.11.0; tested on Linux only** | 0.11.0 |
+| 93 | Audio quality: the voice soundtrack copy is 24 kHz (highs above 12 kHz are lost); the tanh master stage also squashes loud voice peaks (about -1.8 dB). Owner wants the best possible quality — **fixed: 48 kHz, no tanh, light compression, -14 LUFS (owner still to choose a sample)** | 0.12.0 |
+| 94 | Ending wanted by the owner: last paragraph over the video suggestions, then a few seconds of a two-language card (fa + en: tell me about mistakes, I am human), then the logo — **fixed: script.json ending: suggestions, typed fa+en card, logo** | 0.12.0 |
+| 95 | Script: content is compressed to fit the budget; wanted: a gradual path, science blocks alternating with stories through a spoken bridge, with a different rhythm and picture — **fixed: references/narrative.md (rule only; not yet used on a real video)** | 0.12.0 |
+| 96 | New problems must be logged even in a chat with no memory; an installed skill may be read-only, then known-issues-local.md is lost unless handed back — **fixed: SKILL.md: log at once, hand back the local file** | 0.12.0 |
+| 97 | First use: ask whether ffmpeg and the other tools are installed, give commands and links — **fixed: SKILL.md: ask on first use only, record with prefer** | 0.12.0 |
+| 98 | Real images wanted (paper page with highlight/zoom in its own language, experiment, lab, tools); copyright-safe replacement or a prompt for an image model (extends row 9) — **fixed: photo() + paper_shot.mjs + references/images.md (not yet used on a real paper)** | 0.12.0 |
+| 99 | Long chats hit usage limits: the skill should itself suggest a new chat in the project — **fixed: SKILL.md: suggest a new chat at stage ends** | 0.12.0 |

@@ -8,6 +8,9 @@ The thumbnail is drawn by the kit, apart from the video, in the chosen style's f
 3. `node scripts/wide.mjs thumbnail <project>` writes `renders/thumbnail.png`, `thumbnail.jpg` (under 2 MB) and `thumbnail-small.png`.
 4. **Look at `thumbnail-small.png`** (200 px wide, how a phone shows it): the title must be readable and nothing important behind the label or under the bottom-right corner (YouTube's duration badge).
 
+## Layout "side" (optional)
+`"layout": "side"` in `thumb.json`: the picture stands in a 4:5 box on the LEFT and the title pieces are stacked on the RIGHT (one per line, the first on top), label under them, logo top right. `"artStyle": "frame"` (rounded frame, accent edge; default) or `"mist"` (soft edges); `focus` chooses the part of a landscape picture that stays. Set it before `thumb-prompt`: the prompt then asks for a 4:5 picture.
+
 ## Rules
 - **Title in two colours, read right to left:** the pieces are written in READING order and the first one stands at the RIGHT (`[{"t": "۱۵۸ نشانه‌ی", "col": "fog"}, {"t": "دروغ", "col": "amber"}]`); the accent goes on the word that carries the promise. Colours are style tokens (`fog`, `amber`, `aqua`, `rose`) or a hex.
 - Few words: about 3 to 5. The label is one short sentence on a cream label with dark text; only the accent and the logo carry colour.

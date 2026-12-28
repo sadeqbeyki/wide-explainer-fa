@@ -74,7 +74,7 @@ def main():
         print(f'Whisper unavailable ({type(e).__name__}); spreading words inside the exact line times instead')
         return inline_fallback(P, S)
     if a.audio:
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.audio, '-ac', '1', '-ar', '24000', str(P / 'data/narration.wav')], check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.audio, '-ac', '1', '-ar', '48000', str(P / 'data/narration.wav')], check=True)
     try:   # decode with ffmpeg ourselves (avoids PyAV version problems), 16 kHz mono float32
         import numpy as np
         raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(P / 'data/narration.wav'), '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout

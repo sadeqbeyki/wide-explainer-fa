@@ -126,3 +126,65 @@ export function endScreen(lt, o = {}) {
   ctx.save(); ctx.globalAlpha = k; text(o.title || 'ویدیوی بعدی', Z.cx + 520, 190, 44, { f: 'cap', col: T.fog }); text(o.title2 || 'ادامه‌ی ماجرا', Z.cx - 520, 190, 44, { f: 'cap', col: T.fog }); ctx.restore();
   halo(Z.cx, 800, 300, T.amber, 0.18 * k); ctx.save(); ctx.globalAlpha = k; text(o.brand || '', Z.cx, 770, 120, { f: 'num', col: T.amber, glow: true }); text(o.cta || 'همراه شو', Z.cx, 850, 40, { f: 'cap', col: T.mist }); ctx.restore();
 }
+
+// ---------- pictures (screenshots, photos): list them in script.json "images": { "name": "assets/file.png" } ----------
+export const IMG = {};
+export async function loadImages(script) {
+  for (const [k, src] of Object.entries(script.images || {})) { const im = new Image(); im.src = src; await im.decode().catch(() => { throw new Error(`picture "${k}" not found or unreadable: ${src}`); }); IMG[k] = im; }
+}
+
+/** a framed picture with a slow zoom to one part and a marker highlight. Regions are fractions of the picture [x, y, w, h].
+ *  o: { box: [x, y, w, h] on screen, zoom: [..] region to move to, zoomAt, zoomFor, highlight: [[..]], hlAt, credit, reconstructed: true } */
+export function photo(lt, name, o = {}) {
+  const im = IMG[name]; if (!im) throw new Error('photo(): no picture named ' + name);
+  const [bx, by, bw, bh] = o.box || [260, 150, 1400, 620], k = fade(lt, 0, 0.45), z = eio(seg(lt, o.zoomAt ?? 1e9, (o.zoomAt ?? 1e9) + (o.zoomFor ?? 1.2)));
+  const s0 = Math.min(bw / im.width, bh / im.height), r = o.zoom || [0, 0, 1, 1], s1 = Math.min(bw / (r[2] * im.width), bh / (r[3] * im.height));
+  const s = lerp(s0, s1, z), px = lerp(0.5, r[0] + r[2] / 2, z) * im.width, py = lerp(0.5, r[1] + r[3] / 2, z) * im.height;
+  const fw = Math.min(bw, im.width * s), fh = Math.min(bh, im.height * s), fx = bx + (bw - fw) / 2, fy = by + (bh - fh) / 2;
+  const clampC = (c, size, view) => (size <= view ? size / 2 : clamp(c, view / 2, size - view / 2)), ox = fx + fw / 2 - clampC(px * s, im.width * s, fw), oy = fy + fh / 2 - clampC(py * s, im.height * s, fh);
+  ctx.save(); ctx.globalAlpha = k; ctx.beginPath(); ctx.roundRect(fx, fy, fw, fh, 18); ctx.clip(); ctx.drawImage(im, ox, oy, im.width * s, im.height * s);
+  const h = eo(seg(lt, o.hlAt ?? 1e9, (o.hlAt ?? 1e9) + 0.6));
+  if (h > 0) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#ffd84d'; for (const [x, y, w, hh] of o.highlight || []) ctx.fillRect(ox + x * im.width * s, oy + y * im.height * s, w * im.width * s * h, hh * im.height * s); }
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = T.amber; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(fx, fy, fw, fh, 18); ctx.stroke();
+  const note = [o.reconstructed ? 'تصویر بازسازی‌شده' : '', o.credit || ''].filter(Boolean).join(' · ');
+  if (note) text(note, fx + fw / 2, fy + fh + 30, 24, { f: 'note', col: T.mist });
+  ctx.restore();
+}
+
+// ---------- the ending: video suggestions → a typed two-language card → the logo. script.json "ending": { "fa", "en", "seconds": 8, "logo": 3 } ----------
+export const endParts = (script) => ({ card: script.ending?.seconds ?? 8, logo: script.ending?.logo ?? 3 });
+/** when the ending shot starts: with the last paragraph, at least 5 s of suggestions before the card, never more than 20 s before the end (YouTube's window) */
+export function endStart(script, dur, lastStart) { const p = endParts(script); return Math.max(dur - 20, Math.min(lastStart, dur - p.card - p.logo - 5)); }
+function wrap(s, size, fk, max) { ctx.font = font(fk, size); const out = ['']; for (const w of s.split(' ')) { const tryL = out.at(-1) ? out.at(-1) + ' ' + w : w; if (out.at(-1) && ctx.measureText(tryL).width > max) out.push(w); else out[out.length - 1] = tryL; } return out; }
+/** text appearing letter by letter as if typed, with a cursor. Lines keep their place: each starts at its final right (fa) or left (en) edge */
+function typed(str, n, y, size, fk, col, rtl, t) {
+  const lines = wrap(str, size, fk, 1500); let left = n, done = false;
+  ctx.save(); ctx.font = font(fk, size); ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textAlign = rtl ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = col;
+  lines.forEach((ln, i) => {
+    if (done || left <= 0) return;
+    const full = ctx.measureText(ln).width, x = Z.cx + (rtl ? full / 2 : -full / 2), part = ln.slice(0, left), ly = y + i * size * 1.5;
+    ctx.fillText(part, x, ly);
+    if (left <= ln.length || i === lines.length - 1) { const w = ctx.measureText(part).width; if (Math.floor(t * 2) % 2 === 0 || left < ln.length) ctx.fillRect(rtl ? x - w - 10 : x + w + 6, ly - size * 0.45, 4, size * 0.9); done = true; }
+    left -= ln.length + 1;
+  });
+  ctx.restore(); return lines.length;
+}
+/** draw(lt, d, t) of the ending shot: finale(lt, t, script, T.dur, {...endScreen options}) */
+export function finale(lt, t, script, dur, o = {}) {
+  const e = script.ending, p = endParts(script), cardAt = dur - p.card - p.logo, logoAt = dur - p.logo;
+  if (!e || t < cardAt) return endScreen(lt, o);
+  if (t < logoAt) {
+    const c = t - cardAt, type = p.card - 2, nf = e.fa.length, ne = (e.en || '').length, cps = Math.max(18, (nf + ne) / Math.max(1, type - 0.4));
+    ctx.save(); ctx.globalAlpha = fade(c, 0, 0.3);
+    const faN = Math.floor(c * cps), enT = c - nf / cps - 0.4;
+    const rows = typed(e.fa, faN, 330, 62, 'cap', T.fog, true, c);
+    if (e.en && enT > 0) typed(e.en, Math.floor(enT * cps), 330 + rows * 93 + 90, 44, 'body', T.mist, false, c);
+    ctx.restore(); return;
+  }
+  const k = fade(t - logoAt, 0, 0.5), im = e.image && IMG[e.image];
+  halo(Z.cx, 480, 420, T.amber, 0.2 * k); ctx.save(); ctx.globalAlpha = k;
+  if (im) { const s = Math.min(640 / im.width, 320 / im.height); ctx.drawImage(im, Z.cx - im.width * s / 2, 480 - im.height * s / 2, im.width * s, im.height * s); }
+  else text(o.brand || '', Z.cx, 480, 170, { f: 'num', col: T.amber, glow: true });
+  ctx.restore();
+}

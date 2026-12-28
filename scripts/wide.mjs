@@ -97,7 +97,7 @@ function newVideo(args) {
   if (fs.existsSync(path.join(st.dir, 'overrides'))) fs.cpSync(path.join(st.dir, 'overrides'), dst, { recursive: true, force: true }); // optional: extra fonts, files
   const man = { ...st }; delete man.dir; fs.writeFileSync(path.join(dst, 'style.json'), JSON.stringify(man, null, 2));
   const ch = channel(), sj = path.join(dst, 'script.json'), sc = readJson(sj);                      // the channel's brand and call to action
-  if (ch.brand) sc.brand = ch.brand; if (ch.cta) sc.cta = ch.cta; fs.writeFileSync(sj, JSON.stringify(sc, null, 2));
+  if (ch.brand) sc.brand = ch.brand; if (ch.cta) sc.cta = ch.cta; if (ch.ending) sc.ending = ch.ending; fs.writeFileSync(sj, JSON.stringify(sc, null, 2));
   writeWrappers(dst);
   console.log(dst); console.log(`style: ${st.name} (${st.id})${ch.configured ? '' : '   NOTE: the channel is not configured yet (channel/channel.json): ask the person for the channel name first'}`);
   console.log(`Read ${path.join(st.dir, 'STYLE.md')} and ${path.join(SKILL, 'references', 'style-common.md')}, then rewrite script.json + src/shots.js`);
@@ -166,6 +166,8 @@ function doctor(args) {
   process.exit(rows.some((r) => r.required && !r.ok) ? 1 : 0);
 }
 
+// Persian text must not be typed inside a shell command (some shells garble it): `--from <utf-8 file>` reads it from a file instead.
+function fromFile(f) { if (!f || !fs.existsSync(f)) { console.error('--from: file not found: ' + f); process.exit(2); } return fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').trim(); }
 // ---- issue log: one place for every problem met, written in UTF-8 (a PowerShell redirect would write the wrong encoding).
 // references/known-issues.md has two tables: «## Open» (| # | item | status |) and «## Fixed / built» (| # | item | version |).
 function issue([sub, ...a]) {
@@ -175,7 +177,8 @@ function issue([sub, ...a]) {
   const load = (f) => { const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n') : []; const o = t.findIndex((l) => /^## Open/.test(l)), x = t.findIndex((l) => /^## Fixed/.test(l)); return { t, o, x }; };
   const rowsOf = (d, from, to) => d.t.map((l, i) => [l, i]).filter(([l, i]) => ROW.test(l) && i > from && i < to);
   const flag = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const pos = a.filter((x, i) => a[i - 1] !== '--status' && !x.startsWith('--'));
+  const pos = a.filter((x, i) => a[i - 1] !== '--status' && a[i - 1] !== '--from' && !x.startsWith('--'));
+  if (a.includes('--from')) pos.splice(sub === 'close' ? 1 : 0, 0, fromFile(flag('--from')));
   const clean = (x) => String(x).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '/'), today = new Date().toISOString().slice(0, 10);
   const d = load(main), d2 = local ? load(file) : d;
   if (sub === 'list') {
@@ -210,7 +213,7 @@ const keepNotes = (old, add) => { const m = old && old.includes(NOTES_B) && old.
 const probeSec = (f) => { const r = run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]); return r.status === 0 ? parseFloat(r.stdout) : null; };
 const cfgVersion = () => { try { return readJson(path.join(SKILL, 'skill.config.json')).version; } catch { return '?'; } };
 function handoff(args) {
-  const noteI = args.indexOf('--note'), note = noteI >= 0 ? args[noteI + 1] : '';
+  const noteI = args.indexOf('--note'), fileI = args.indexOf('--note-file'), note = fileI >= 0 ? fromFile(args[fileI + 1]).replace(/\s*\n\s*/g, ' ') : noteI >= 0 ? args[noteI + 1] : '';
   if (args.includes('--dev')) return devHandoff(note, args.includes('--run-tests'));
   const proj = path.resolve(args[0] && !args[0].startsWith('--') ? args[0] : '.'), f = (x) => path.join(proj, x), has = (x) => fs.existsSync(f(x)), J = (x) => { try { return readJson(f(x)); } catch { return null; } };
   if (!has('script.json') || !has('style.json')) { console.error('this is not a video project folder (no script.json / style.json). For the skill itself:  node scripts/wide.mjs handoff --dev'); process.exit(2); }
@@ -292,7 +295,7 @@ ${'<!-- STATE:END -->'}`;
   fs.writeFileSync(dev, out, 'utf8'); console.log('updated ' + dev + `  (version ${cfgVersion()}, ${iss.length} open issues)`);
 }
 function prefer(args) {   // record a taste / rule of the person at once, so every later chat knows it
-  const rule = args.filter((x) => !x.startsWith('--')).join(' ').trim(); if (!rule) { console.error('usage: prefer "<the rule or taste the person stated>"'); process.exit(2); }
+  const fi = args.indexOf('--from'), rule = fi >= 0 ? fromFile(args[fi + 1]) : args.filter((x) => !x.startsWith('--')).join(' ').trim(); if (!rule) { console.error('usage: prefer "<the rule or taste the person stated>"'); process.exit(2); }
   const f = path.join(SKILL, 'channel', 'rules', 'preferences.md'); let w = f; try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.accessSync(path.dirname(f), fs.constants.W_OK); } catch { w = path.resolve('preferences-local.md'); }
   if (!fs.existsSync(w)) fs.writeFileSync(w, '# The channel owner\'s rules and tastes\nOne line each, newest last. Claude reads this before writing anything and records every new rule at once (`node scripts/wide.mjs prefer "..."`).\n\n');
   fs.writeFileSync(w, fs.readFileSync(w, 'utf8').replace(/\s*$/, '\n') + `- ${rule.replace(/\s*\n\s*/g, ' ')}  (${new Date().toISOString().slice(0, 10)})\n`, 'utf8'); console.log('recorded in ' + w);
@@ -302,6 +305,14 @@ function prefer(args) {   // record a taste / rule of the person at once, so eve
 function writeWrappers(dst) {
   const S = SKILL;
   fs.writeFileSync(path.join(dst, 'wide.cmd'), `@echo off\r\nrem Runs the wide-explainer skill's command line from this project folder:  .\\wide.cmd <command> ...   (works even when PowerShell scripts are blocked)\r\nset "SKILL=%WIDE_SKILL%"\r\nif "%SKILL%"=="" set "SKILL=${S}"\r\nif not exist "%SKILL%\\scripts\\wide.mjs" (echo The skill folder was not found: %SKILL% & echo In PowerShell:  $env:WIDE_SKILL = 'C:\\path\\to\\wide-explainer-fa' & echo In cmd:         set WIDE_SKILL=C:\\path\\to\\wide-explainer-fa & exit /b 1)\r\nwhere node >nul 2>nul || (echo Node.js was not found. Install it:  winget install -e --id OpenJS.NodeJS.LTS  then open a NEW terminal & exit /b 1)\r\nnode "%SKILL%\\scripts\\wide.mjs" %*\r\nexit /b %ERRORLEVEL%\r\n`);
+  // long jobs (words, check, render, mix) on a shell that stops a command after about 60 s: run in the background, read review\\job.log
+  fs.writeFileSync(path.join(dst, 'run-job.cmd'), ['@echo off',
+    'rem Runs one long wide.cmd command in the background and logs it to review\\job.log (errors: review\\job.log.err).',
+    'rem Start it from PowerShell, in this folder:',
+    "rem   $p = Start-Process cmd.exe -ArgumentList '/c run-job.cmd py words . --audio rec.m4a' -WorkingDirectory . -WindowStyle Hidden -PassThru; $p.PriorityClass = 'BelowNormal'",
+    'rem Then read:  Get-Content review\\job.log -Tail 5 -Encoding UTF8   (finished when the last line starts with FINISHED; exit=0 means success)',
+    'cd /d "%~dp0"', 'if not exist review mkdir review', 'echo STARTED %date% %time% > review\\job.log',
+    'call wide.cmd %* >> review\\job.log 2> review\\job.log.err', 'echo FINISHED exit=%errorlevel% %date% %time% >> review\\job.log', ''].join('\r\n'));
   fs.writeFileSync(path.join(dst, 'wide.ps1'), `# Runs the wide-explainer skill's command line from this project folder:  .\\wide.ps1 <command> ...\n# If PowerShell says scripts are disabled, use  .\\wide.cmd  instead, or run once:  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned\n$skill = $env:WIDE_SKILL; if (-not $skill) { $skill = '${S.replace(/'/g, "''")}' }\n$cli = Join-Path $skill 'scripts/wide.mjs'\nif (-not (Test-Path $cli)) { Write-Host "The skill folder was not found: $skill" -ForegroundColor Red; Write-Host 'Set it with:  $env:WIDE_SKILL = "C:\\path\\to\\wide-explainer-fa"'; exit 1 }\nif (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host 'Node.js was not found. Install it:  winget install -e --id OpenJS.NodeJS.LTS  then open a NEW PowerShell window' -ForegroundColor Red; exit 1 }\n& node $cli @args\nexit $LASTEXITCODE\n`);
   fs.writeFileSync(path.join(dst, 'wide.sh'), `#!/usr/bin/env sh\n# Runs the wide-explainer skill's command line from this project folder:  ./wide.sh <command> ...\nSKILL="\${WIDE_SKILL:-${S.replace(/"/g, '\\"')}}"\n[ -f "$SKILL/scripts/wide.mjs" ] || { echo "The skill folder was not found: $SKILL (set WIDE_SKILL=/path/to/wide-explainer-fa)"; exit 1; }\ncommand -v node >/dev/null 2>&1 || { echo "Node.js was not found: https://nodejs.org/en/download"; exit 1; }\nexec node "$SKILL/scripts/wide.mjs" "$@"\n`, { mode: 0o755 });
 }
@@ -310,11 +321,12 @@ async function thumbPrompt(args) {
   const proj = path.resolve(args[0] && !args[0].startsWith('--') ? args[0] : '.'), i = args.indexOf('--subject'), subject = i >= 0 ? args[i + 1] : '<one sentence: what the video is about and the one thing the picture must show>';
   let man = {}; try { man = readJson(path.join(proj, 'style.json')); } catch { console.error('run this on a project folder (it has style.json)'); process.exit(2); }
   const { THEME: H } = await import(pathToFileURL(path.join(proj, 'src', 'theme.js')).href), T = H.T;
+  let side = false; try { side = readJson(path.join(proj, 'thumb.json')).layout === 'side'; } catch {}
   console.log(`Image prompt (paste into the image model; the title is added afterwards by the kit, so the picture must contain NO text):\n
-16:9 horizontal image, 1792x1024 or larger. Subject: ${subject}.
+${side ? 'Vertical image, ratio 4:5.' : '16:9 horizontal image, 1792x1024 or larger.'} Subject: ${subject}.
 Style: clean editorial illustration, flat shapes with soft light, strong silhouette, one clear focal subject, high contrast so it still reads at 200 px wide.
 Palette: a deep ${man.name || 'dark'} background (${T.night}, ${T.navy}), light details (${T.fog}), exactly ONE accent colour ${T.amber} used sparingly; avoid other bright colours.
-Composition: keep the TOP 40% of the picture calm and darker (the title goes there), keep the BOTTOM-RIGHT corner empty (YouTube's duration badge covers it), put the subject slightly left of centre.
+${side ? 'Composition: one subject in the central 80% of the picture, calm edges (the title stands beside the picture, not on it).' : "Composition: keep the TOP 40% of the picture calm and darker (the title goes there), keep the BOTTOM-RIGHT corner empty (YouTube's duration badge covers it), put the subject slightly left of centre."}
 NO text, NO letters, NO numbers, NO logos, NO watermarks anywhere in the picture. No real, identifiable person's face, except my own when I attach my own photo as the reference; describe any other figure as an imaginary type (e.g. an elderly psychotherapist).
 
 Then: save it as assets/thumb-art.png, set "art" in thumb.json, and run:  node scripts/wide.mjs thumbnail ${proj}`);

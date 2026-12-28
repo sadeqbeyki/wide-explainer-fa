@@ -16,7 +16,7 @@ line after it (default 2.4 s, per line: "hold": 3.0), the tool adds silence ther
 the window of the pause, so L(i) / cut(i) work as for any other line.
 """
 import sys as _s; _s.stdout.reconfigure(encoding='utf-8', errors='replace'); _s.stderr.reconfigure(encoding='utf-8', errors='replace')   # Windows: legacy console code page
-import json, re, shutil, subprocess, sys, tarfile, urllib.request, wave
+import hashlib, json, re, shutil, subprocess, sys, tarfile, urllib.request, wave
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -90,6 +90,22 @@ def speech_segments(wav, noise_db=-38, min_sil=0.18, min_speech=0.05):
 
 
 # ---------- 2. per-segment transcription ----------
+def _threads():
+    """Threads for speech recognition: all cores but one, so the computer stays usable. WIDE_THREADS=n overrides."""
+    try: v = int(os.environ.get('WIDE_THREADS', '0'))
+    except ValueError: v = 0
+    return v if v > 0 else max(1, (os.cpu_count() or 2) - 1)
+
+def _lower_priority():
+    """Below-normal priority, so other programs stay responsive. Never fails the run."""
+    try:
+        if os.name == 'nt':
+            import ctypes; k = ctypes.WinDLL('kernel32', use_last_error=True)
+            k.GetCurrentProcess.restype = ctypes.c_void_p; k.SetPriorityClass.argtypes = (ctypes.c_void_p, ctypes.c_uint)   # explicit types: without them the call fails silently
+            k.SetPriorityClass(k.GetCurrentProcess(), 0x4000)   # BELOW_NORMAL_PRIORITY_CLASS
+        else: os.nice(10)
+    except Exception: pass
+
 def _sherpa_recognizer(lang):
     import sherpa_onnx
     d = HOME / 'whisper-turbo'
@@ -101,10 +117,11 @@ def _sherpa_recognizer(lang):
         for p in HOME.glob('sherpa-onnx-whisper-turbo'): p.rename(d)
         tgz.unlink(missing_ok=True)
     return sherpa_onnx.OfflineRecognizer.from_whisper(encoder=str(d / 'turbo-encoder.int8.onnx'), decoder=str(d / 'turbo-decoder.int8.onnx'),
-                                                     tokens=str(d / 'turbo-tokens.txt'), language=lang, task='transcribe', num_threads=4)
+                                                     tokens=str(d / 'turbo-tokens.txt'), language=lang, task='transcribe', num_threads=_threads())
 
 def transcribe_segments(wav, segs, lang='fa', engine='auto', cache=None):
     import numpy as np
+    _lower_priority()
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(wav), '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, dtype=np.float32); sr = 16000
     cached = json.loads(Path(cache).read_text(encoding='utf-8')) if cache and Path(cache).exists() else {}
@@ -127,7 +144,7 @@ def transcribe_segments(wav, segs, lang='fa', engine='auto', cache=None):
                 print('sherpa-onnx unavailable (' + type(ex).__name__ + '), trying faster-whisper', flush=True); engine = 'faster'
         if engine == 'faster':
             from faster_whisper import WhisperModel
-            m = WhisperModel('small', device='cpu', compute_type='int8'); segs_, _ = m.transcribe(a, language=lang, vad_filter=False); text = ' '.join(s_.text for s_ in segs_)
+            m = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=_threads()); segs_, _ = m.transcribe(a, language=lang, vad_filter=False); text = ' '.join(s_.text for s_ in segs_)
         texts.append(text.strip()); cached[key] = texts[-1]
         if cache: Path(cache).write_text(json.dumps(cached, ensure_ascii=False, indent=1), encoding='utf-8')
         print(f'  segment {i + 1}/{len(segs)} {s:.2f}-{e:.2f}: {texts[-1]}', flush=True)
@@ -156,6 +173,44 @@ def align_words(script, heard):
         elif abs(dp[i][j] - (dp[i - 1][j] + GAP)) < 1e-9: i -= 1
         else: j -= 1
     return res
+
+
+def make_clean(audio, out):
+    """Soundtrack copy of the recording that cannot clip. Some exports (MP3/M4A/float WAV) hold peaks ABOVE 0 dBFS; converting them straight to
+    16-bit cuts them off for good. The whole recording gets ONE gain so its peak is -1 dBFS (the waveform keeps its shape). Analysis still uses the raw copy."""
+    import numpy as np
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(audio), '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout, dtype=np.float32)
+    peak = float(np.abs(x).max()) if len(x) else 0.0
+    gain = 0.0 if peak <= 0.891 else -20 * float(np.log10(peak)) - 1.0
+    cmd = ['ffmpeg', '-v', 'error', '-y', '-i', str(audio), '-ac', '1', '-ar', '48000']   # full band for the soundtrack
+    if gain: cmd += ['-af', f'volume={gain:.2f}dB']
+    subprocess.run(cmd + [str(out)], check=True)
+    if gain: print(f'recording peak {20 * float(np.log10(peak)):+.1f} dBFS: the soundtrack copy is lowered by {-gain:.1f} dB so nothing is clipped', flush=True)
+
+
+def new_recording(P, audio):
+    """A replaced recording must not reuse what was built from the old one. The hash of the given file is kept in data/audio.sha1; when it differs,
+    the recognition cache is dropped and a hand-made segment_text.json is set aside (kept, not deleted)."""
+    mark = P / 'data/audio.sha1'; h = hashlib.sha1(Path(audio).read_bytes()).hexdigest()
+    old = mark.read_text(encoding='utf-8').strip() if mark.exists() else None
+    if old and old != h:
+        (P / 'data/asr_cache.json').unlink(missing_ok=True)
+        print('the recording changed since the last run: it is transcribed again (afterwards redo the cues, the mix and the render)', flush=True)
+        sf = P / 'data/segment_text.json'
+        if sf.exists():
+            sf.replace(P / 'data/segment_text.old.json'); print('data/segment_text.json belonged to the old recording: moved to segment_text.old.json', flush=True)
+    mark.write_text(h, encoding='utf-8')
+
+
+def unread_titles(S, toks, seg_of):
+    """Short chapter-title / heading lines of which not ONE word was heard: probably the narrator did not read them."""
+    starts = {c['line'] for c in S.get('chapters', [])[1:]}
+    out = []
+    for i, ln in enumerate(S['lines']):
+        if ln.get('silent') or not (i in starts or ln.get('title')) or len(ln['text'].split()) > 8: continue
+        mine = [k for k, (_, li) in enumerate(toks) if li == i]
+        if mine and all(seg_of[k] is None for k in mine): out.append(i)
+    return out
 
 
 def apply_holds(S, words, segs, dur, wav_in, wav_out):
@@ -191,6 +246,7 @@ def apply_holds(S, words, segs, dur, wav_in, wav_out):
 
 def run(project, audio, lang='fa', engine='auto'):
     P = Path(project); S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
+    if audio: new_recording(P, audio)
     try:                                                   # half-space (نیم‌فاصله): می‌کنی, کلمه‌ها ... fixed in text, caps and the manual segment file; changes are listed
         import fa_text; changed = []
         for ln in S['lines']:
@@ -204,12 +260,15 @@ def run(project, audio, lang='fa', engine='auto'):
     wav = P / 'data/narration.wav'; raw = P / 'data/narration_raw.wav'          # raw = the recording as it is; wav = raw + pauses for silent title cards
     if audio: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', audio, '-ac', '1', '-ar', '24000', str(raw)], check=True)
     elif not raw.exists(): shutil.copyfile(wav, raw)
+    clean = P / 'data/narration_clean.wav'
+    if audio: make_clean(audio, clean)                     # for the soundtrack; analysis keeps using raw
     segs, dur = speech_segments(raw)
     print(f'{len(segs)} speech segments in {dur:.1f} s', flush=True)
     texts = transcribe_segments(raw, segs, lang, engine, cache=P / 'data/asr_cache.json')
     heard = [(w, k) for k, t in enumerate(texts) for w in t.split()]
     toks = [(w, i) for i, ln in enumerate(S['lines']) if not ln.get('silent') for w in ln['text'].split() if fa_norm(w)]
     seg_of = align_words([w for w, _ in toks], heard)
+    unread = unread_titles(S, toks, seg_of)
     # words without a match: use the neighbours; budget by speech time so a dropped phrase is detected, not squeezed in
     speech = sum(e - s for s, e in segs); rate = sum(weight(w) for w, _ in toks) / max(speech, 1e-6)
     cap = [(e - s) * rate * 1.12 for s, e in segs]; used = [0.0] * len(segs)
@@ -264,7 +323,7 @@ def run(project, audio, lang='fa', engine='auto'):
             a = s + (e - s) * acc / W; acc += weight(toks[k][0]); b = s + (e - s) * acc / W
             words.append({'w': toks[k][0], 'line': toks[k][1], 's': round(a, 3), 'e': round(max(a + 0.04, b - 0.01), 3), '_seg': sgi})
     words.sort(key=lambda x: (x['line'], x['s']))
-    info, shift, hold_notes, added = apply_holds(S, words, segs, dur, raw, wav)
+    info, shift, hold_notes, added = apply_holds(S, words, segs, dur, clean if clean.exists() else raw, wav)
     for w in words: w['s'] = round(shift(w['s']), 3); w['e'] = round(shift(w['e']), 3)
     lines = []
     for i, ln in enumerate(S['lines']):
@@ -276,7 +335,7 @@ def run(project, audio, lang='fa', engine='auto'):
         if ws: lines.append({'i': i, 'text': ' '.join(w['w'] for w in ws), 'start': ws[0]['s'], 'end': ws[-1]['e']})
         else: lines.append({'i': i, 'text': '', 'start': 0, 'end': 0})
     for w in words: w.pop('_seg', None)
-    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur + added + 0.9, 3), 'lines': lines}, ensure_ascii=False, indent=1), encoding='utf-8')
+    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur + added + max(float(S.get('outro', 0.9)), S['ending'].get('seconds', 8) + S['ending'].get('logo', 3) if S.get('ending') else 0), 3), 'lines': lines}, ensure_ascii=False, indent=1), encoding='utf-8')
     (P / 'data/words.json').write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding='utf-8')
     rep = ['SPOKEN vs SCRIPT', '']
     for sgi, ((s, e), t) in enumerate(zip(segs, texts)):
@@ -288,6 +347,10 @@ def run(project, audio, lang='fa', engine='auto'):
         rep.append('-> fix script.json (text + caps) to what was said, then run words.py again, or ask the speaker.')
     else: rep += ['', 'Every script word found a place in the recording.']
     if hold_notes: rep += ['', 'SILENT TITLE LINES (times above are from the original recording, before the pauses were added):'] + hold_notes
+    if unread:
+        warn = ['', 'WARNING: these title lines were probably NOT read (not one of their words was heard):'] + [f'  line {i}: {S["lines"][i]["text"]}' for i in unread]
+        warn.append('-> ask the narrator. If they were not read: py silent_titles <project> --lines ' + ','.join(map(str, unread)) + ', then run words.py again.')
+        rep += warn; print('\n'.join(warn))
     (P / 'data/spoken_diff.txt').write_text('\n'.join(rep), encoding='utf-8')
     (P / 'data/words.txt').write_text('\n'.join(f"{w['s']:7.2f} {w['e']:7.2f}  L{w['line']:<2d} {w['w']}" for w in words), encoding='utf-8')
     print('\n'.join(rep[-(len(flagged) + 4):] if flagged else rep[-1:]))

@@ -1,4 +1,7 @@
-release: 0.10.1
+release: 0.12.0
 
-- icons stored in one file (assets/ink-icons.json): under claude.ai's 200-file limit
-- scripts/make_upload.py makes the upload zip
+- sound: 48 kHz voice, no tanh, light compression, -14 LUFS
+- ending: suggestions, typed two-language card, logo
+- pictures: photo() with zoom/highlight, paper_shot
+- rules: narrative rhythm, issue logging, first-use check, new chat
+- includes 0.11.0 (friend's fix pack)

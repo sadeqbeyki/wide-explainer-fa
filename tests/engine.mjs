@@ -57,6 +57,8 @@ for (const id of styles) {
       for (const n of [1, 58, 120, 300]) { const p = vr.layout('dots', n, { w: 1500, h: 600, cx: 960, cy: 480 }), c = p.cell, X = p.map((q) => q[0]), Y = p.map((q) => q[1]); if (p.length !== n || Math.min(...X) - c / 2 < 210 - 1e-6 || Math.max(...X) + c / 2 > 1710 + 1e-6 || Math.min(...Y) - c / 2 < 180 - 1e-6 || Math.max(...Y) + c / 2 > 780 + 1e-6 || new Set(p.map((q) => q.join())).size !== n) fail(`layout('dots', ${n}) does not fit`); } ok("layout('dots') fits 1, 58, 120, 300 items");
       const tm = await imp(d, 'src/core/timing.js'); tm.T.lines = [{ start: 1, end: 2 }, { start: 3, end: 4 }]; tm.T.words = [{ w: 'سلام', line: 0, start: 1.2, end: 1.5 }]; tm.setIds([{ id: 'a' }, { id: 'b' }]);
       if (tm.L('b') !== 3 || tm.Le('a') !== 2) fail('line ids do not resolve'); else ok('line ids resolve (L, Le)'); const w = tm.Ws('ناموجود', 'b'); if (Math.abs(w - 3.6) > 1e-9 || tm.T.misses.length !== 1) fail('Ws does not record a missing word'); else ok('Ws falls back and records the miss');
+      const cp = await imp(d, 'src/core/captions.js'); tm.T.dur = 30; tm.T.words = [{ w: 'سلام', line: 0, s: 1.2, e: 1.5 }]; const c = cp.buildCaptions({ lines: [{ caps: 'سلام' }, {}], endScreen: 0 });
+      if (c.length !== 1 || c[0].e !== 2.5) fail('the last caption does not close after its sentence: ' + c[0]?.e); else ok('the last caption closes 0.5 s after its sentence');
     }
   } catch (e) { fail(`${id}: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
 }
