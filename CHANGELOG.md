@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0 — 2026-12-29
+- **Sound:** `words.py --audio` removes noise (DeepFilterNet, 60 Hz high-pass; no EQ, no compressor) when the pauses are noisy; `--clean auto|on|off`. The binary is a separate download. Breaths default 20 dB.
+- **Recording:** `references/recording.md` rewritten (Windows, Audacity, before / during / after).
+- **Render:** Chrome runs with GPU and accelerated canvas off (black frames on Windows).
+
+## 0.13.0 — 2026-12-27
+- **Sound:** breaths between words are turned down by 12 dB (`script.json` `"breaths"`, `0` = off; skipped when room noise is high). Compression is now **off** by default (`"compress": true` turns it on).
+- **Recording:** `references/recording.md` (Audacity 4 settings and export).
+
 ## 0.12.0 — 2026-12-27
 - **Sound:** the voice stays at 48 kHz (was 24 kHz); the `tanh` master stage is gone; light 2:1 compression (`"compress": false` turns it off); -14 LUFS with a clean limiter.
 - **Ending:** `script.json` `ending` (from `channel.json`): video suggestions → typed two-language card → logo; `finale()`, `endStart()`.

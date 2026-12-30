@@ -1,4 +1,5 @@
 """Python unit tests: the sources gate (against a local web server, so no internet is needed), silent titles, line ids, recording sheet.   python tests/units.py"""
+import os
 import importlib.util, io, json, sys, tempfile, threading, unittest, contextlib, subprocess, http.server
 from pathlib import Path
 SK = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(SK / 'scripts'))
@@ -105,6 +106,22 @@ class Voice(unittest.TestCase):
         r = subprocess.run([sys.executable, str(SK / 'engine' / 'tools' / 'mix.py'), str(d)], capture_output=True, text=True, encoding='utf-8'); self.assertEqual(r.returncode, 0, r.stderr)
         e = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(d / 'data' / 'mix.wav'), '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
         self.assertAlmostEqual(float(e.rsplit('I:', 1)[1].split('LUFS')[0]), -14, delta=1.0)
+    def test_breaths_are_lowered_and_words_are_not(self):
+        import numpy as np
+        from scipy.io import wavfile
+        d = Path(tempfile.mkdtemp()); (d / 'data').mkdir(); sr = 48000; rng = np.random.default_rng(1)
+        t = np.arange(sr) / sr; word = 0.3 * np.sin(2 * np.pi * 150 * t); breath = 0.006 * rng.standard_normal(sr // 2); quiet = np.zeros(sr // 4)
+        x = np.concatenate([word, quiet, breath, quiet, word])
+        wavfile.write(d / 'data' / 'narration.wav', sr, x.astype(np.float32))
+        (d / 'data' / 'cues.json').write_text(json.dumps({'duration': len(x) / sr, 'cues': []}), encoding='utf-8')
+        def mixed(**extra):
+            (d / 'script.json').write_text(json.dumps({'music': 'none', **extra}), encoding='utf-8')
+            r = subprocess.run([sys.executable, str(SK / 'engine' / 'tools' / 'mix.py'), str(d)], capture_output=True, text=True, encoding='utf-8'); self.assertEqual(r.returncode, 0, r.stderr)
+            y = wavfile.read(d / 'data' / 'mix.wav')[1].astype(float)[:, 0]
+            rms = lambda a, b: np.sqrt(np.mean(y[int(a * sr):int(b * sr)] ** 2))
+            return 20 * np.log10(rms(1.35, 1.65) / rms(0.2, 0.8)), rms(2.1, 2.9) / rms(0.2, 0.8)
+        off, soft = mixed(breaths=0), mixed()
+        self.assertAlmostEqual(off[0] - soft[0], 20, delta=1.5); self.assertAlmostEqual(soft[1], off[1], delta=0.02)
     def test_replaced_recording_drops_the_cache(self):
         d = self.make(); self.go(d); (d / 'data' / 'segment_text.json').write_text('["a", "b"]', encoding='utf-8')
         other = (d / 'rec.wav').read_bytes() + b'\0\0\0\0'; (d / 'rec.wav').write_bytes(other)
@@ -123,6 +140,27 @@ class Voice(unittest.TestCase):
         d = self.make(amp=3.3); r = subprocess.run([sys.executable, str(SK / 'scripts' / 'audio_check.py'), str(d / 'rec.wav'), '--project', str(d)], capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('above full scale', r.stdout); self.assertIn('words per second', r.stdout)
 
+class Cleanup(unittest.TestCase):
+    def wav(self, noise):
+        import numpy as np
+        from scipy.io import wavfile
+        d = Path(tempfile.mkdtemp()); sr = 48000; rng = np.random.default_rng(2); word = 0.3 * np.sin(2 * np.pi * 180 * np.arange(sr) / sr)
+        x = np.concatenate([np.zeros(sr), word, np.zeros(sr), word]); x += noise * rng.standard_normal(len(x))
+        wavfile.write(d / 'rec.wav', sr, x.astype(np.float32)); return d
+    def test_only_noisy_recordings_are_cleaned(self):
+        import voice_cleanup as vc
+        clean, noisy = self.wav(0.00001), self.wav(0.01)
+        self.assertGreater(vc.pause_depth(clean / 'rec.wav'), vc.CLEAN_DB); self.assertLess(vc.pause_depth(noisy / 'rec.wav'), vc.CLEAN_DB)
+        self.assertEqual(run(vc.prepare, clean / 'rec.wav', clean)[0], str(clean / 'rec.wav'))
+    @unittest.skipIf(os.name == 'nt', 'the stand-in binary is a script')
+    def test_noisy_recording_goes_through_the_tool(self):
+        import voice_cleanup as vc
+        d = self.wav(0.01); fake = d / 'deep-filter'
+        fake.write_text(f'#!{sys.executable}\nimport sys,shutil,os\nos.makedirs(sys.argv[3]); shutil.copy(sys.argv[4], sys.argv[3])\n'); fake.chmod(0o755)
+        old = os.environ.get('DEEP_FILTER'); os.environ['DEEP_FILTER'] = str(fake)
+        try: out = run(vc.prepare, d / 'rec.wav', d)[0]
+        finally: os.environ.pop('DEEP_FILTER') if old is None else os.environ.update(DEEP_FILTER=old)
+        self.assertTrue(out.endswith('narration_denoised.wav')); self.assertTrue(Path(out).exists())
 class Extras(unittest.TestCase):
     def test_persian_from_a_file_and_run_job(self):
         import shutil

@@ -1,7 +1,6 @@
-release: 0.12.0
+release: 0.14.0
 
-- sound: 48 kHz voice, no tanh, light compression, -14 LUFS
-- ending: suggestions, typed two-language card, logo
-- pictures: photo() with zoom/highlight, paper_shot
-- rules: narrative rhythm, issue logging, first-use check, new chat
-- includes 0.11.0 (friend's fix pack)
+- sound: noise removal for noisy recordings (words.py --audio, voice_cleanup.py)
+- sound: breaths turned down 20 dB by default
+- recording: full Windows + Audacity guide
+- render: GPU canvas off (black frames on Windows)

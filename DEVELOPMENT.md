@@ -53,26 +53,26 @@ Rules of that cycle:
 - **A motif may repeat** in 2 shots, or shots/12 above 40 shots (2026-12-27).
 
 <!-- PENDING:BEGIN -->
-## In progress: next chat works on rows 100-102 (nothing changed in code yet)
+## In progress: waiting for the owner (0.14.0)
 
-The owner attaches the 0.12.0 handoff zip and `test.mp3` (the voice sample).
-1. **Row 102:** the owner prefers sample B. Proposed: compression off by default (`"compress": true` to turn it on); check whether C's bass impression is measurable. Update SKILL, CHANGELOG, tests.
-2. **Row 100:** breaths are audible before sentences and between words. Owner: lower them, or handle them as Claude judges best. Keep quality first; make A/B samples on `test.mp3` and let the owner choose by ear.
-3. **Row 101:** explain how to record and export with Audacity 4.0 (format, settings, levels). Verify against current Audacity documentation before naming menus.
-4. The owner also asked what differs between the handoff zip and the upload zip (answered: handoff = everything, for development chats; upload = fewer files, for installing on claude.ai; see `scripts/make_upload.py`).
+- Owner chose breaths 20 dB and approved (2026-12-29): raw recording + noise removal as the main way, enhanced recordings accepted (auto-detect, `--clean` overrides), no EQ / compressor by default, full recording guide, black-frame flags back.
+- Owner runs `voice_cleanup` on `noEnhance-withNoice.wav` / `noEnhance-withoutNoice.wav` with the real `deep-filter.exe` and compares by ear with `Enhance-withNoice.wav`. Then decide whether a gentle high shelf is wanted (their old hand-made chain had bass +4.2 dB, highs -4.5 dB, 2.5:1 compression; none of it is in the kit).
+- Their `Enhance-withoutNoice.wav` began with 21.8 s identical, sample for sample, to `noEnhance-withNoice.wav`: not a valid comparison file.
+- Threshold "noisy": pauses less than 45 dB under speech (measured: raw 25-31 dB, enhanced or cleaned 50-87 dB).
+- Their 0.10.1 folder has uncommitted `voice_cleanup.mjs` / `voice-cleanup.md`, replaced by `scripts/voice_cleanup.py`. Not done from their handoff list: downloading the binary in `setup`, a `doctor` check, `blackdetect` after render.
 
-Still waiting: the English sentence of the ending card, soft keyboard sounds or not, Windows test of 0.12.0, one complete video, a real Word draft (row 12), ochre `gold` and brick stardust in `places.js`.
+Still waiting: the English sentence of the ending card, soft keyboard sounds or not, Windows test (now 0.14.0), one complete video, a real Word draft (row 12), ochre `gold` and brick stardust in `places.js`.
 
-**Owner's rules:** talk in simple Persian. Never change an agreed rule without agreement; adapt whatever the owner sends to the style; ask when unsure. Keep the owner's row numbers; next free row: 103.
+**Owner's rules:** talk in simple Persian. Never change an agreed rule without agreement, and in this round: ask before any decision or work; adapt whatever the owner sends to the style; ask when unsure. Keep the owner's row numbers; next free row: 105.
 <!-- PENDING:END -->
 
 ## State (rewritten by `node scripts/wide.mjs handoff --dev [--run-tests] [--note "..."]`)
 <!-- STATE:BEGIN -->
-_Generated 2026-12-27 17:03 by `node scripts/wide.mjs handoff --dev`._
-- Version: **0.12.0** (no git repository here)
+_Generated 2026-12-29 05:02 by `node scripts/wide.mjs handoff --dev`._
+- Version: **0.14.0** (no git repository here)
 - Styles: graphite-sky, midnight-mint, paper-ink, plum-lavender, toolemi-wide
-- Tests: passed: `test --dev` on Linux, 2026-12-27 (code unchanged since)
-- Open issues (13):
+- Tests: passed: `test --dev` on Linux, 2026-12-29 (code unchanged since)
+- Open issues (15):
 - #4 GitHub Actions render workflow (`.github/workflows/render.yml`)
 - #8 Full chain with a voice recording on a fresh Windows PC
 - #9 Photos / logos
@@ -86,14 +86,14 @@ _Generated 2026-12-27 17:03 by `node scripts/wide.mjs handoff --dev`._
 - #100 Audible breaths before sentences and between words in the owner's recording (test.mp3): make them quieter or h
 - #101 Owner needs a recording and export guide for Audacity 4.0 (format, settings, peak level); the last recording p
 - #102 Sound sample chosen: B (no compression) preferred; C sounds a bit bassy and the viewer cannot adjust bass. Com
+- #103 Recordings made without Windows enhancements are noisy and the kit does not remove noise (the owner had a hand
+- #104 Black frames in renders on Windows; the owner fixed it locally in 0.10.1 with two Chrome flags that are not in
 
 Latest CHANGELOG entry:
-## 0.12.0 — 2026-12-27
-- **Sound:** the voice stays at 48 kHz (was 24 kHz); the `tanh` master stage is gone; light 2:1 compression (`"compress": false` turns it off); -14 LUFS with a clean limiter.
-- **Ending:** `script.json` `ending` (from `channel.json`): video suggestions → typed two-language card → logo; `finale()`, `endStart()`.
-- **Pictures:** `photo()` with zoom and highlight, `script.json` `images`, `tools/paper_shot.mjs`, `references/images.md`.
-- **Rules:** narrative rhythm (`references/narrative.md`); log problems at once and hand the file back; ask about installed tools on first use only; suggest a new chat at stage ends.
-- The demo film without `ending` draws as before (golden record unchanged).
+## 0.14.0 — 2026-12-29
+- **Sound:** `words.py --audio` removes noise (DeepFilterNet, 60 Hz high-pass; no EQ, no compressor) when the pauses are noisy; `--clean auto|on|off`. The binary is a separate download. Breaths default 20 dB.
+- **Recording:** `references/recording.md` rewritten (Windows, Audacity, before / during / after).
+- **Render:** Chrome runs with GPU and accelerated canvas off (black frames on Windows).
 <!-- STATE:END -->
 
 ## Session notes (newest last; add with `handoff --dev --note "..."`)
@@ -116,4 +116,6 @@ Latest CHANGELOG entry:
 - 2026-12-27: new owner items logged, plan shown, waiting for approval
 - 2026-12-27: 0.12.0 released; waiting for the owner's choice of sound sample and Windows test
 - 2026-12-27: moving to a new chat: rows 100-102 next (sound sample B, breaths, Audacity guide)
+- 2026-12-27: 0.13.0: rows 100-102 done; waiting for the owner's choice of breath amount
+- 2026-12-29: 0.14.0: noise removal, 20 dB breaths, recording guide, chrome flags; owner to try the real deep-filter on Windows
 <!-- SESSIONS:END -->

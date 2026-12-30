@@ -148,8 +148,42 @@ def limit_peaks(v, ceiling):
     return y[:len(v)]
 
 
+def soften_breaths(v, cut_db):
+    """Turn breaths down by cut_db. Only the quiet stretches between words (at least 0.1 s, 20 dB or more under the speech) are touched;
+    the decaying end of the word before (at least 60 ms) and the last 40 ms before the next word are left alone."""
+    hop, win = SR // 100, 3 * SR // 100
+    m = v.mean(1); n = (len(m) - win) // hop
+    if cut_db <= 0 or n < 20: return v
+    fr = np.lib.stride_tricks.sliding_window_view(m, win)[::hop][:n]
+    lv = 10 * np.log10(np.mean(fr ** 2, axis=1) + 1e-12)
+    ref = np.percentile(lv[lv > lv.max() - 35], 75)                            # the level of ordinary speech
+    if np.percentile(lv, 5) > ref - 40:
+        print('breaths left as they are: the room noise is too high to turn the gaps down without it being heard'); return v
+    # periodicity (a voice repeats itself, a breath does not), to find where the word before really ends
+    W = np.hanning(win); spec = np.abs(np.fft.rfft(fr * W, 4096)) ** 2 + 1e-20
+    f = np.fft.rfftfreq(4096, 1 / SR); ac = np.fft.irfft(spec * ((f > 60) & (f < 1500)))
+    wa = np.fft.irfft(np.abs(np.fft.rfft(W, 4096)) ** 2); lag = np.arange(SR // 420, SR // 65)
+    per = (ac[:, lag] / (ac[:, :1] + 1e-20) / (wa[lag] / wa[0])).max(1)
+    gain = np.ones(len(m)); low = lv < ref - 20; i = 0
+    while i < n:
+        if not low[i]: i += 1; continue
+        j = i
+        while j < n and low[j]: j += 1
+        if j - i >= 10:
+            a = i + (6 if i else 0)
+            while i and a < j and per[a] > 0.6 and lv[a] > ref - 45: a += 1
+            b = j - (4 if j < n else 0)
+            if b - a >= 5:
+                s0, s1 = a * hop + win // 2, b * hop + win // 2; r = min(3 * hop, (s1 - s0) // 2)
+                g = np.full(s1 - s0, db(-cut_db)); ramp = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, r))
+                g[:r] = 1 + (db(-cut_db) - 1) * ramp; g[-r:] = db(-cut_db) + (1 - db(-cut_db)) * ramp
+                gain[s0:s1] = g
+        i = j
+    return v * gain[:, None]
+
+
 def compress(v):
-    """Light 2:1 compression above -20 dBFS: quietly spoken passages come closer to the loud ones, without pumping. script.json "compress": false turns it off."""
+    """Light 2:1 compression above -20 dBFS: quietly spoken passages come closer to the loud ones. Off unless script.json has "compress": true."""
     out = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'acompressor=threshold=0.1:ratio=2:attack=15:release=250:knee=4', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-'],
                          input=v.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
     y = np.frombuffer(out, dtype=np.float32).reshape(-1, 2).astype(np.float64)
@@ -168,9 +202,9 @@ mix = np.zeros((N, 2))
 vf = P / 'data/narration.wav'
 voice = None
 if vf.exists():
-    v = load_audio(vf)[:N]; voice = np.zeros((N, 2)); voice[:len(v)] = v
+    v = soften_breaths(load_audio(vf)[:N], float(script.get('breaths', 20))); voice = np.zeros((N, 2)); voice[:len(v)] = v
     rms = np.sqrt(np.mean(voice ** 2) + 1e-12); voice *= db(-19) / rms
-    if script.get('compress', True):
+    if script.get('compress', False):
         voice = compress(voice); voice *= db(-19) / (np.sqrt(np.mean(voice ** 2)) + 1e-12)
     voice = limit_peaks(voice, db(-3))
     mix += voice
